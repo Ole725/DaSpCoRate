@@ -11,9 +11,9 @@ function DatenschutzPage() {
         <title>Datenschutzerklärung</title>
         <meta name="description" content="Datenschutzerklärung der DaSpCoRate App" />
       </Helmet>
-      <div className="bg-gray-100 dark:bg-gray-900 min-h-screen py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-lg shadow-lg">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+      <div className="py-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-6">
             Datenschutzerklärung
           </h1>
         <div className="prose dark:prose-invert max-w-none text-gray-700 dark:text-gray-300 space-y-6">
@@ -26,12 +26,17 @@ function DatenschutzPage() {
             <p>
               Verantwortlich für die Datenverarbeitung im Sinne der DSGVO ist:
               <br />
-              <strong>[Bernhard Wallenfels]</strong>
+              <strong>Bernhard Wallenfels</strong>
               <br />
-              [Wulfsiepen 17, 44267 Dortmund]
+              Wulfsiepen 17, 44267 Dortmund, Deutschland
+              <br />
+              Telefon:{" "}
+              <a href="tel:+491621762323" className="text-indigo-600 dark:text-indigo-400 hover:underline">
+                0162 1762323
+              </a>
               <br />
               E-Mail:{" "}
-              <a href="mailto:daspcorate@gmail.com" className="text-blue-600 dark:text-blue-400">
+              <a href="mailto:daspcorate@gmail.com" className="text-indigo-600 dark:text-indigo-400 hover:underline">
                 daspcorate@gmail.com
               </a>
             </p>
@@ -41,18 +46,22 @@ function DatenschutzPage() {
             <h2>2. Welche Daten werden verarbeitet?</h2>
             <ul>
               <li>
-                <strong>Trainer:</strong> Vor- und Nachname, E-Mail-Adresse.
+                <strong>Trainer:</strong> Vor- und Nachname, E-Mail-Adresse sowie optional Telefonnummer.
               </li>
               <li>
-                <strong>Tanzpaare:</strong> Vornamen, E-Mail-Adresse, Startgruppe, Startklasse, Tanzstil.
+                <strong>Tanzpaare:</strong> Vornamen, E-Mail-Adresse, Startgruppe, Startklasse, Tanzstil sowie optional Telefonnummer und Zeitpunkt der Datenschutz-Einwilligung.
               </li>
               <li>
                 <strong>Bewertungsdaten:</strong> Daten, die im Rahmen von Trainingsbewertungen durch Trainer und Paare entstehen.
               </li>
               <li>
+                <strong>Kontaktanfragen:</strong> Name, E-Mail-Adresse, Betreff und Nachrichteninhalt bei Nutzung des Kontaktformulars.
+              </li>
+              <li>
                 <strong>Nutzungs- und Metadaten:</strong> IP-Adresse, Zugriffszeitpunkt, Browser-Informationen, die beim Zugriff auf unsere Anwendung technisch bedingt anfallen.
               </li>
-              <li><strong>Speicherung von Authentifizierungsinformationen:</strong>Um Ihre Login-Session aufrechtzuerhalten, speichert die App nach erfolgreicher Anmeldung ein fälschungssicheres JSON Web Token (JWT) im localStorage Ihres Browsers. Diese Speicherung ist für die Kernfunktionalität der geschützten Bereiche der Anwendung technisch zwingend erforderlich und erfolgt auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO. Diese Daten werden nicht für Tracking-Zwecke verwendet und beim Ausloggen wieder entfernt.
+              <li>
+                <strong>Lokale Browser-Speicherung (localStorage):</strong> Um Ihre Login-Session aufrechtzuerhalten, speichert die App nach erfolgreicher Anmeldung ein fälschungssicheres JSON Web Token (JWT) im localStorage Ihres Browsers. Zusätzlich werden technische Nutzungseinstellungen (z.B. helles/dunkles Farbschema sowie ausgewählte Bewertungskriterien je Training) lokal gespeichert. Diese Speicherung ist für die Funktionalität der Anwendung technisch erforderlich (Art. 6 Abs. 1 lit. b DSGVO bzw. § 25 Abs. 2 Nr. 2 TDDDG), wird nicht für Tracking-Zwecke verwendet und das Login-Token wird beim Ausloggen wieder entfernt.
               </li>
             </ul>
           </div>
@@ -88,7 +97,7 @@ function DatenschutzPage() {
                     <br />
                     <strong>Betreiber:</strong> Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland.
                     <br />
-                    <strong>Serverstandort:</strong> Frankfurt am Main, Deutschland (Region europe-west3).
+                    <strong>Serverstandort:</strong> Europäische Union – Frankfurt am Main, Deutschland (Region europe-west3) und Niederlande (Region europe-west4).
                 </p>
                 <p>
                     Im Rahmen des Hostings werden alle unter Punkt 2 genannten Daten sowie technische Server-Logfiles auf den Servern von Google verarbeitet und gespeichert. Rechtsgrundlage hierfür ist unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO) an einer professionellen und sicheren Zurverfügungstellung unseres Angebots. Wir haben mit Google einen <strong>Auftragsverarbeitungsvertrag (AVV)</strong> gemäß Art. 28 DSGVO abgeschlossen.
@@ -98,7 +107,7 @@ function DatenschutzPage() {
             <div className="pl-4 border-l-2 border-gray-200 dark:border-gray-700 mt-6">
                 <h3 className="!mt-0">4.2 E-Mail-Versand</h3>
                 <p>
-                    Für den Versand von systemrelevanten E-Mails (sogenannte Transaktions-E-Mails), wie der Einholung Ihrer Einwilligung zur Datenverarbeitung oder Antworten auf Ihre Kontaktanfragen, nutze ich die Dienste des folgenden Anbieters:
+                    Für den Versand von systemrelevanten E-Mails (sogenannte Transaktions-E-Mails), wie der Einholung Ihrer Einwilligung zur Datenverarbeitung, dem Zurücksetzen Ihres Passworts oder der Übermittlung Ihrer Kontaktanfragen, nutze ich die Dienste des folgenden Anbieters:
                 </p>
                 <p>
                     <strong>Anbieter:</strong> Brevo (ehemals Sendinblue)

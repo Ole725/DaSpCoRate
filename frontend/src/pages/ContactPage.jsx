@@ -26,32 +26,32 @@ function ContactPage() {
       toast.success('Vielen Dank! Deine Nachricht wurde versendet.');
       setFormData({ name: '', email: '', subject: '', message: '' });
     } catch (error) {
-      toast.error('Senden fehlgeschlagen. Bitte versuche es später erneut.');
+      toast.error(error.message || 'Senden fehlgeschlagen. Bitte versuche es später erneut.');
     } finally {
       setLoading(false);
     }
   };
 
   const inputClasses =
-    'shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-white bg-white dark:bg-gray-700 dark:border-gray-600 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500';
+    'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3.5 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors';
 
   return (
     <>
       <Helmet>
-        <title>Kontakt - DaSpCoRate</title>
+        <title>Kontakt - DanSCoR</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
-      <div className="bg-gray-100 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8 min-h-screen">
-        <div className="max-w-3xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-lg shadow-lg">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-6">
+      <div className="py-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl mx-auto bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-2">
             Kontakt & Feedback
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-8">
+          <p className="text-sm text-gray-600 dark:text-gray-400 mb-8">
             Hast du Fragen, Anregungen oder Feedback zur DanSCoR App? Ich freue mich auf deine Nachricht!
           </p>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="name" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="name" className="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                 Name
               </label>
               <input
@@ -65,7 +65,7 @@ function ContactPage() {
               />
             </div>
             <div>
-              <label htmlFor="email" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="email" className="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                 E-Mail
               </label>
               <input
@@ -79,7 +79,7 @@ function ContactPage() {
               />
             </div>
             <div>
-              <label htmlFor="subject" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="subject" className="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                 Betreff
               </label>
               <input
@@ -93,7 +93,7 @@ function ContactPage() {
               />
             </div>
             <div>
-              <label htmlFor="message" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
+              <label htmlFor="message" className="block mb-1.5 text-sm font-medium text-gray-700 dark:text-gray-300">
                 Nachricht
               </label>
               <textarea
@@ -106,11 +106,11 @@ function ContactPage() {
                 className={inputClasses}
               ></textarea>
             </div>
-            <div>
+            <div className="pt-1">
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded shadow disabled:opacity-60"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm disabled:opacity-60 transition-colors"
               >
                 {loading ? 'Sende...' : 'Nachricht senden'}
               </button>

@@ -2,14 +2,18 @@
 
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { MdMan, MdWoman } from 'react-icons/md';
+import { FaSun, FaMoon, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
 
 function LoginPage() {
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -19,60 +23,110 @@ function LoginPage() {
     setError(null);
     try {
       await login(email, password);
-    } catch (err) {
-      setError('E-Mail oder Passwort ist ungültig. Bitte versuchen Sie es erneut.');
+    } catch {
+      setError('E-Mail oder Passwort ist ungültig. Bitte versuche es erneut.');
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
-       <header className="bg-white dark:bg-gray-800 shadow-md">
-        <div className="container mx-auto p-4 flex justify-center items-center">
-          <h1 className="text-xl font-bold text-blue-600 dark:text-blue-400">DanSCoR</h1>
+    <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+      <header className="bg-white/95 dark:bg-gray-800/95 backdrop-blur border-b border-gray-200 dark:border-gray-700">
+        <div className="container mx-auto px-4 py-3 flex justify-between items-center">
+          <span className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+            DanSCoR
+          </span>
+          <button
+            onClick={toggleTheme}
+            className="p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            aria-label="Farbschema wechseln"
+          >
+            {theme === 'light' ? <FaMoon size={18} /> : <FaSun size={18} />}
+          </button>
         </div>
       </header>
-      
-      <main className="flex-grow flex items-center justify-center p-4">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-2xl max-w-4xl w-full flex flex-col md:flex-row overflow-hidden">
-          <div className="w-full md:w-1/2 bg-blue-600 dark:bg-blue-700 text-white p-12 flex flex-col justify-center items-center text-center">
-            <div className="flex items-center justify-center text-6xl mb-4 text-blue-200 gap-1"><MdMan /><MdWoman /></div>
-            <h1 className="text-3xl font-bold mb-2">Willkommen bei DanSCoR</h1>
-            <p className="text-blue-100 mb-6">Eure Web-App für Trainings-Bewertungen.</p>
-          </div>
-          <div className="w-full md:w-1/2 p-8">
-            <h2 className="text-2xl font-bold text-center text-gray-800 dark:text-gray-200 mb-8">Anmelden</h2>
-            <form onSubmit={handleSubmit}>
-              <div className="mb-4">
-                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" htmlFor="email">E-Mail</label>
-                <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-white bg-white dark:bg-gray-700 dark:border-gray-600 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div className="mb-6">
-                <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2" htmlFor="password">Passwort</label>
-                <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required className="shadow-sm appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-white bg-white dark:bg-gray-700 dark:border-gray-600 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              </div>
-              {/* Anmelden Button */}
-              <div className="flex items-center justify-between">
-                <button 
-                  type="submit" 
-                  disabled={loading} 
-                  className="bg-blue-600 dark:bg-blue-700 hover:bg-blue-700 dark:hover:bg-blue-600 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline disabled:bg-blue-300 w-full transition-colors"
-                >
-                  {loading ? 'Anmelden...' : 'Anmelden'}
-                </button>
-              </div>
 
-              {/* Link: Zentriert & Abstand nach oben */}
-              <div className="flex justify-center mt-4">
-                <div className="text-sm">
-                  <Link to="/forgot-password" className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 transition-colors">
-                    Passwort vergessen?
-                  </Link>
+      <main className="flex-grow flex items-center justify-center p-4">
+        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200/80 dark:border-gray-700/80 max-w-4xl w-full flex flex-col md:flex-row overflow-hidden">
+          <div className="w-full md:w-1/2 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-800 text-white p-10 md:p-12 flex flex-col justify-center items-center text-center">
+            <div className="flex items-center justify-center text-6xl mb-5 text-indigo-200 gap-1">
+              <MdMan />
+              <MdWoman />
+            </div>
+            <h1 className="text-3xl font-extrabold tracking-tight mb-3">Willkommen bei DanSCoR</h1>
+            <p className="text-indigo-100/90 text-sm leading-relaxed max-w-xs">
+              Eure moderne Web-App für strukturierte Trainings-Bewertungen und Leistungsentwicklung im Tanzsport.
+            </p>
+          </div>
+          <div className="w-full md:w-1/2 p-8 md:p-10">
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Anmelden</h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
+              Melde dich mit deinen Zugangsdaten an.
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5" htmlFor="email">
+                  E-Mail
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3.5 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                />
+              </div>
+              <div>
+                <label className="block text-gray-700 dark:text-gray-300 text-sm font-medium mb-1.5" htmlFor="password">
+                  Passwort
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3.5 py-2.5 pr-10 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    aria-label="Passwort anzeigen"
+                  >
+                    {showPassword ? <FaEyeSlash /> : <FaEye />}
+                  </button>
                 </div>
               </div>
-              {error && <p className="mt-4 text-center text-red-500 dark:text-red-400 text-sm">{error}</p>}
+
+              {error && (
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-900/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-60 transition-colors"
+              >
+                {loading ? 'Anmelden...' : 'Anmelden'}
+              </button>
+
+              <div className="flex justify-center pt-2">
+                <Link
+                  to="/forgot-password"
+                  className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 hover:underline transition-colors"
+                >
+                  Passwort vergessen?
+                </Link>
+              </div>
             </form>
-           </div>
+          </div>
         </div>
       </main>
       <Footer />

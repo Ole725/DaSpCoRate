@@ -146,52 +146,70 @@ function CoupleManagementPage() {
     };
 
     // Modal-Öffnen/Schließen-Funktionen
-    const openEditModal = (couple) => { setEditingCoupleData(couple); setIsEditModalOpen(true); setShowEditPassword(false); };
+    const openEditModal = (couple) => {
+        setEditingCoupleData({
+            id: couple.id,
+            mr_first_name: couple.mr_first_name || '',
+            mrs_first_name: couple.mrs_first_name || '',
+            email: couple.email || '',
+            phone_number: couple.phone_number || '',
+            start_group: couple.start_group || 'Hgr',
+            start_class: couple.start_class || 'D',
+            dance_style: couple.dance_style || 'Std',
+            password: '',
+        });
+        setIsEditModalOpen(true);
+        setShowEditPassword(false);
+    };
     const closeEditModal = () => { setIsEditModalOpen(false); setEditingCoupleData(null); };
     const openDeleteModal = (couple) => { setCoupleToDelete(couple); setIsDeleteModalOpen(true); };
     const closeDeleteModal = () => { setIsDeleteModalOpen(false); setCoupleToDelete(null); };
 
     // --- RENDER-LOGIK ---
     if (loading) {
-        return <div className="flex justify-center items-center h-64"><ClipLoader color="#3b82f6" size={50} /></div>;
+        return <div className="flex justify-center items-center h-64"><ClipLoader color="#4f46e5" size={44} /></div>;
     }
     if (error) {
-        return <p className="text-red-500 dark:text-red-400 text-center">Fehler beim Laden der Paare: {error}</p>;
+        return <p className="text-rose-600 dark:text-rose-400 text-center">Fehler beim Laden der Paare: {error}</p>;
     }
 
-    const commonInputClasses = "mb-4 shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 dark:text-gray-400 leading-tight focus:outline-none focus:shadow-outline dark:bg-gray-700 dark:border-gray-600";
+    const commonInputClasses = "w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3.5 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500";
 
     return (
         <>
-            <div className="p-4 sm:p-6 bg-gray-50 dark:bg-gray-900 min-h-full">
-                <div className="flex justify-between items-center mb-6">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 dark:text-white">Paar-Verwaltung</h1>
-                    <div className="flex items-center gap-4">
+            <div className="space-y-6">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                    <div>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Paar-Verwaltung</h1>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{couples.length} registrierte Paare</p>
+                    </div>
+                    <div className="flex items-center gap-3">
                         <button
                             onClick={() => setIsListVisible(p => !p)}
-                            className="p-2 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                            className="p-2.5 rounded-lg text-gray-600 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
                             aria-label="Liste ein-/ausblenden"
+                            title={isListVisible ? 'Liste ausblenden' : 'Liste einblenden'}
                         >
-                            {isListVisible ? <FaEyeSlash size={20} /> : <FaEye size={20} />}
+                            {isListVisible ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
                         </button>
                         <button
                             onClick={() => setIsModalOpen(true)}
-                            className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded flex items-center gap-2"
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
                         >
-                            <FaPlus />
+                            <FaPlus size={12} />
                             <span>Paar hinzufügen</span>
                         </button>
                     </div>
                 </div>
                 
                 {isListVisible && (
-                    <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg overflow-x-auto">
+                    <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200/80 dark:border-gray-700/80 rounded-xl overflow-x-auto">
                         <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead className="bg-gray-50 dark:bg-gray-700">
+                            <thead className="bg-gray-50 dark:bg-gray-700/60">
                                 <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Aktion</th>
+                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Aktion</th>
                                     {tableHeaders.map((header) => (
-                                        <th key={header.key} className={`px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider ${header.headerClassName || ''}`}>
+                                        <th key={header.key} className={`px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider ${header.headerClassName || ''}`}>
                                             {header.label}
                                         </th>
                                     ))}
@@ -239,32 +257,32 @@ function CoupleManagementPage() {
                         </select>
 
                         {/* PASSWORT FELD MIT AUGE */}
-                        <div className="relative md:col-span-2 mb-4">
+                        <div className="relative md:col-span-2">
                              <input 
                                 type={showCreatePassword ? "text" : "password"} 
                                 name="password" 
                                 placeholder="Initiales Passwort" 
                                 onChange={handleInputChange} 
                                 value={newCoupleData.password} 
-                                className="shadow appearance-none border rounded w-full py-2 px-3 pr-10 text-gray-700 dark:text-gray-400 dark:bg-gray-700 dark:border-gray-600 leading-tight focus:outline-none focus:shadow-outline" 
+                                className={`${commonInputClasses} pr-10`}
                                 required 
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowCreatePassword(!showCreatePassword)}
-                                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                                className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                             >
                                 {showCreatePassword ? <FaEyeSlash /> : <FaEye />}
                             </button>
                         </div>
                     </div>
                     
-                    <div className="flex justify-end pt-4">
-                        <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 bg-gray-300 dark:bg-gray-700 rounded hover:bg-gray-400 dark:hover:bg-gray-600 mr-2">
+                    <div className="flex justify-end gap-3 pt-2">
+                        <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                             Abbrechen
                         </button>
-                        <button type="submit" disabled={isActionLoading} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-blue-400 flex items-center">
-                            {isActionLoading ? <ClipLoader size={20} color="#fff" /> : 'Hinzufügen'}
+                        <button type="submit" disabled={isActionLoading} className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 flex items-center shadow-sm transition-colors">
+                            {isActionLoading ? <ClipLoader size={18} color="#fff" /> : 'Hinzufügen'}
                         </button>
                     </div>
                 </form>
@@ -293,30 +311,31 @@ function CoupleManagementPage() {
                             </select>
 
                             {/* PASSWORT FELD MIT AUGE (Optional) */}
-                            <div className="relative md:col-span-2 mb-4">
+                            <div className="relative md:col-span-2">
                                 <input 
                                     type={showEditPassword ? "text" : "password"} 
                                     name="password" 
                                     placeholder="Neues Passwort (optional)" 
+                                    value={editingCoupleData.password}
                                     onChange={handleEditInputChange} 
-                                    className="shadow appearance-none border rounded w-full py-2 px-3 pr-10 text-gray-700 dark:text-gray-400 dark:bg-gray-700 dark:border-gray-600 leading-tight focus:outline-none focus:shadow-outline"
+                                    className={`${commonInputClasses} pr-10`}
                                 />
                                 <button
                                     type="button"
                                     onClick={() => setShowEditPassword(!showEditPassword)}
-                                    className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                                    className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
                                 >
                                     {showEditPassword ? <FaEyeSlash /> : <FaEye />}
                                 </button>
                             </div>
                         </div>
 
-                        <div className="flex justify-end pt-4">
-                            <button type="button" onClick={closeEditModal} className="px-4 py-2 bg-gray-300 dark:bg-gray-700 rounded hover:bg-gray-400 dark:hover:bg-gray-600 mr-2">
+                        <div className="flex justify-end gap-3 pt-2">
+                            <button type="button" onClick={closeEditModal} className="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
                                 Abbrechen
                             </button>
-                            <button type="submit" disabled={isActionLoading} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:bg-blue-400 flex items-center">
-                                {isActionLoading ? <ClipLoader size={20} color="#fff" /> : 'Speichern'}
+                            <button type="submit" disabled={isActionLoading} className="px-4 py-2 text-sm font-semibold bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 flex items-center shadow-sm transition-colors">
+                                {isActionLoading ? <ClipLoader size={18} color="#fff" /> : 'Speichern'}
                             </button>
                         </div>
                     </form>
@@ -325,10 +344,10 @@ function CoupleManagementPage() {
 
             <Modal isOpen={isDeleteModalOpen} onClose={closeDeleteModal} title="Löschen bestätigen">
                 <div>
-                    <p>Möchtest du das Paar <span className="font-bold">{coupleToDelete?.mrs_first_name} & {coupleToDelete?.mr_first_name}</span> wirklich endgültig löschen?</p>
-                    <div className="flex justify-end mt-6 space-x-4">
-                        <button onClick={closeDeleteModal} className="px-4 py-2 bg-gray-300 dark:bg-gray-700 rounded hover:bg-gray-400 dark:hover:bg-gray-600">Abbrechen</button>
-                        <button onClick={handleDeleteConfirm} className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">Löschen</button>
+                    <p className="text-sm text-gray-600 dark:text-gray-300">Möchtest du das Paar <span className="font-bold text-gray-900 dark:text-white">{coupleToDelete?.mrs_first_name} & {coupleToDelete?.mr_first_name}</span> wirklich endgültig löschen?</p>
+                    <div className="flex justify-end mt-6 gap-3">
+                        <button onClick={closeDeleteModal} className="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">Abbrechen</button>
+                        <button onClick={handleDeleteConfirm} className="px-4 py-2 text-sm font-semibold bg-rose-600 text-white rounded-lg hover:bg-rose-700 shadow-sm">Löschen</button>
                     </div>
                 </div>
             </Modal>

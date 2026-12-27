@@ -24,6 +24,24 @@ apiClient.interceptors.request.use(
   }
 );
 
+// Bei abgelaufenem/ungültigem Token automatisch ausloggen (außer bei Login / Passwort-Prüfung)
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const requestUrl = error.config?.url || '';
+    const hasToken = !!localStorage.getItem('authToken');
+    const isCredentialCheck =
+      requestUrl.includes('/auth/token') || requestUrl.includes('/users/me/password');
+
+    if (status === 401 && hasToken && !isCredentialCheck) {
+      localStorage.removeItem('authToken');
+      window.dispatchEvent(new Event('auth:unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 // --- AUTH FUNKTIONEN ---
 export const loginUser = async (email, password) => {
   const formData = new URLSearchParams();
@@ -80,14 +98,22 @@ export const createCouple = async (coupleData) => {
 
 // Holt alle Wertungen für eine spezifische Paar-ID
 export const getRatingsByCoupleId = async (coupleId) => {
-  const response = await apiClient.get(`/ratings/couple/${coupleId}`);
-  return response.data;
+  try {
+    const response = await apiClient.get(`/ratings/couple/${coupleId}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Wertungen');
+  }
 };
 
 // Holt die Detail-Informationen für eine spezifische Paar-ID
 export const getCoupleById = async (coupleId) => {
-  const response = await apiClient.get(`/couples/${coupleId}`);
-  return response.data;
+  try {
+    const response = await apiClient.get(`/couples/${coupleId}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paardaten');
+  }
 };
 
 export const updateCouple = async (coupleId, coupleData) => {
@@ -139,8 +165,12 @@ export const createSession = async (sessionData) => {
 };
 
 export const updateSession = async (sessionId, sessionData) => {
+  try {
     const response = await apiClient.put(`/sessions/${sessionId}`, sessionData);
     return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Trainings');
+  }
 };
 
 export const getSessionDetails = async (sessionId) => {
@@ -225,6 +255,15 @@ export const updateRating = async (ratingId, points) => {
   }
 };
 
+export const deleteRating = async (ratingId) => {
+  try {
+    await apiClient.delete(`/ratings/${ratingId}`);
+    return true;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen der Bewertung');
+  }
+};
+
 export const getMyRatings = async () => {
   try {
     const response = await apiClient.get('/ratings/me');
@@ -239,7 +278,7 @@ export const getMyRatings = async () => {
 
 export const sendContactForm = async (formData) => {
   try {
-    const response = await apiClient.post('/contact', formData);
+    const response = await apiClient.post('/contact/', formData);
     return response.data;
   } catch (error) {
     throw new Error(error.response?.data?.detail || 'Fehler beim Senden der Nachricht');
@@ -270,14 +309,22 @@ export const getAllSessionsForAdmin = async () => {
 
 // Holt die Liste der Paare, deren Einwilligung aussteht
 export const getPendingConsentCouples = async () => {
-  const response = await apiClient.get('/consent/admin/pending-consent');
-  return response.data;
+  try {
+    const response = await apiClient.get('/consent/admin/pending-consent');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Laden der ausstehenden Einwilligungen');
+  }
 };
 
 // Löst den Versand der Einwilligungs-E-Mails aus
 export const sendConsentEmails = async () => {
-  const response = await apiClient.post('/consent/admin/send-consent-emails');
-  return response.data;
+  try {
+    const response = await apiClient.post('/consent/admin/send-consent-emails');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Versenden der Einwilligungs-E-Mails');
+  }
 };
 
 export const getAdminStats = async () => {

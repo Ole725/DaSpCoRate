@@ -1,7 +1,8 @@
 // /DaSpCoRate/frontend/src/context/AuthContext.jsx
 
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'; // Wichtig: useNavigate importieren
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import { loginUser, getMe } from '../api/client';
 
 const AuthContext = createContext(null);
@@ -23,7 +24,7 @@ export const AuthProvider = ({ children }) => {
       try {
         const userData = await getMe();
         setUser(userData);
-      } catch (error) {
+      } catch {
         localStorage.removeItem('authToken');
         setUser(null);
       } finally {
@@ -33,13 +34,30 @@ export const AuthProvider = ({ children }) => {
     validateTokenAndFetchUser();
   }, []);
 
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setUser(null);
+      toast.error('Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.', {
+        id: 'session-expired',
+      });
+      navigate('/login', { replace: true });
+    };
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
+  }, [navigate]);
+
+  const refreshUser = useCallback(async () => {
+    const userData = await getMe();
+    setUser(userData);
+    return userData;
+  }, []);
+
   const login = async (email, password) => {
     try {
       const data = await loginUser(email, password);
       localStorage.setItem('authToken', data.access_token);
       
       const userData = await getMe();
-      console.log("DATEN VOM /users/me ENDPUNKT:", userData);
       setUser(userData); // State aktualisieren
 
       switch (userData.role) {
@@ -71,9 +89,10 @@ export const AuthProvider = ({ children }) => {
     navigate('/login');
   };
 
-  const value = { isAuthenticated, user, login, logout, loading };
+  const value = { isAuthenticated, user, login, logout, refreshUser, loading };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => useContext(AuthContext);

@@ -1,6 +1,6 @@
 # /DaSpCoRate/backend/app/models/rating.py
 
-from sqlalchemy import Column, Integer, String, ForeignKey, DateTime
+from sqlalchemy import Column, Integer, Numeric, String, ForeignKey, DateTime
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.core.database import Base
@@ -13,7 +13,7 @@ class Rating(Base):
     couple_id = Column(Integer, ForeignKey("couples.id", ondelete="CASCADE"), nullable=False) # FOREIGN KEY
     round = Column(Integer, nullable=False)
     category = Column(String(255), nullable=False)
-    points = Column(Integer, nullable=False)
+    points = Column(Numeric(3, 1, asdecimal=False), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     # Beziehungen zu den verknüpften Session- und Couple-Objekten

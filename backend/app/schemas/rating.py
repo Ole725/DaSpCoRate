@@ -1,17 +1,24 @@
 # /DaSpCoRate/backend/app/schemas/rating.py
 
-from pydantic import BaseModel, Field, ConfigDict
-from typing import Optional, Literal
+from pydantic import BaseModel, ConfigDict, field_validator
+from typing import Literal
 from datetime import datetime
 
 # Definition der erlaubten Bewertungskategorien und Punktzahlen
-# Dies kann man auch als Enums definieren, aber für den Anfang ist Literal gut.
 RATING_CATEGORIES = Literal[
     "Technical Quality", "Movement to Music", "Partnering Skill",
     "Choreography and Presentation", "Posture & Balance", "Start/Ending",
     "Floorcraft", "Stamina", "Appearance"
 ]
-RATING_POINTS = Literal[1, 2, 3] # Punktzahlen von 1 bis 3
+VALID_RATING_POINTS = {0.5, 1.0, 1.5, 2.0, 2.5, 3.0}
+
+
+def _validate_rating_points(value: float) -> float:
+    numeric_value = float(value)
+    if numeric_value not in VALID_RATING_POINTS:
+        raise ValueError("Points must be one of 0.5, 1.0, 1.5, 2.0, 2.5, 3.0")
+    return numeric_value
+
 
 # Basis-Schema für Rating-Attribute
 class RatingBase(BaseModel):
@@ -19,20 +26,28 @@ class RatingBase(BaseModel):
     couple_id: int
     round: int
     category: RATING_CATEGORIES # Nur erlaubte Kategorien
-    points: RATING_POINTS       # Nur erlaubte Punktzahlen
+    points: float               # Punktzahlen in 0.5er-Schritten von 0.5 bis 3.0
+
+    @field_validator("points")
+    @classmethod
+    def validate_points(cls, value: float) -> float:
+        return _validate_rating_points(value)
+
 
 # Schema für die Erstellung einer neuen Bewertung
 class RatingCreate(RatingBase):
-    # couple_id und session_id kommen vom Frontend / Kontext, aber werden hier direkt übergeben
     pass
 
+
 # Schema für die Aktualisierung einer Bewertung
-# Normalerweise möchte man eine Bewertung nicht einfach aktualisieren,
-# sondern eher eine neue für dieselbe Runde/Kategorie hinzufügen oder die alte löschen.
-# Falls Aktualisierung doch gewünscht:
 class RatingUpdate(BaseModel):
-    # Nur Punkte können aktualisiert werden
-    points: RATING_POINTS
+    points: float
+
+    @field_validator("points")
+    @classmethod
+    def validate_points(cls, value: float) -> float:
+        return _validate_rating_points(value)
+
 
 # Schema für das Lesen einer Bewertung aus der Datenbank
 class RatingInDB(RatingBase):

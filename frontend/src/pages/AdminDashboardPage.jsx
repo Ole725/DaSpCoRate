@@ -1,31 +1,33 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getAdminStats } from '../api/client';
 import { toast } from 'react-hot-toast';
 import { ClipLoader } from 'react-spinners';
 import { FaUsers, FaChalkboardTeacher, FaCalendarCheck, FaCalendarTimes } from 'react-icons/fa';
 
-// Hilfskomponente für die Kacheln
-const StatCard = ({ icon, title, value, color }) => (
-  <div className={`bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md flex items-center`}>
-    <div className={`text-3xl mr-4 ${color}`}>{icon}</div>
-    <div>
-      <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
-      <p className="text-2xl font-bold text-gray-800 dark:text-white">{value}</p>
+const StatCard = ({ icon, title, value, iconBg, iconColor, to }) => {
+  const content = (
+    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center gap-4 hover:shadow-md transition-shadow">
+      <div className={`p-3.5 rounded-xl text-2xl ${iconBg} ${iconColor}`}>{icon}</div>
+      <div>
+        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">{value}</p>
+      </div>
     </div>
-  </div>
-);
+  );
+
+  return to ? <Link to={to}>{content}</Link> : content;
+};
 
 function AdminDashboardPage() {
   const { user } = useAuth();
-  // Der State passt jetzt genau zu unserer API-Antwort
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchAdminStats = async () => {
       try {
-        // Nur noch EIN super-schneller API-Aufruf
         const statsData = await getAdminStats();
         setStats(statsData);
       } catch (error) {
@@ -42,48 +44,56 @@ function AdminDashboardPage() {
   if (loading || !stats) {
     return (
       <div className="flex justify-center items-center h-64">
-        <ClipLoader color={"#4f46e5"} loading={true} size={50} />
+        <ClipLoader color={"#4f46e5"} loading={true} size={44} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-full">
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">
-        Willkommen, {user?.email || 'Admin'}!
-      </h1>
-      <p className="text-gray-600 dark:text-gray-400 mb-8">
-        Dies ist die globale Übersicht aller Aktivitäten in der DanSCoR-App.
-      </p>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard 
-          icon={<FaUsers />} 
-          title="Gesamtzahl Paare" 
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+          Willkommen, {user?.email || 'Admin'}!
+        </h1>
+        <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-1">
+          Globale Übersicht aller Aktivitäten in DanSCoR.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StatCard
+          icon={<FaUsers />}
+          title="Gesamtzahl Paare"
           value={stats.couple_count}
-          color="text-indigo-500"
+          iconBg="bg-indigo-50 dark:bg-indigo-900/30"
+          iconColor="text-indigo-600 dark:text-indigo-400"
+          to="/admin/couples"
         />
-        <StatCard 
-          icon={<FaChalkboardTeacher />} // <-- HIER IST DIE NEUE KACHEL
-          title="Anzahl Trainer" 
+        <StatCard
+          icon={<FaChalkboardTeacher />}
+          title="Anzahl Trainer"
           value={stats.trainer_count}
-          color="text-emerald-500"
+          iconBg="bg-emerald-50 dark:bg-emerald-900/30"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+          to="/admin/trainers"
         />
-        <StatCard 
-          icon={<FaCalendarCheck />} 
-          title="Anstehende Trainings" 
+        <StatCard
+          icon={<FaCalendarCheck />}
+          title="Anstehende Trainings"
           value={stats.upcoming_session_count}
-          color="text-amber-500"
+          iconBg="bg-amber-50 dark:bg-amber-900/30"
+          iconColor="text-amber-600 dark:text-amber-400"
         />
-        <StatCard 
-          icon={<FaCalendarTimes />} 
-          title="Vergangene Trainings" 
+        <StatCard
+          icon={<FaCalendarTimes />}
+          title="Vergangene Trainings"
           value={stats.past_session_count}
-          color="text-rose-500"
+          iconBg="bg-rose-50 dark:bg-rose-900/30"
+          iconColor="text-rose-600 dark:text-rose-400"
         />
       </div>
     </div>
   );
-};
+}
 
 export default AdminDashboardPage;

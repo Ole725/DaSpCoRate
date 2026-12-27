@@ -1,14 +1,36 @@
 // /DaSpCoRate/frontend/src/pages/DashboardOverviewPage.jsx
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getCouples, getSessions } from '../api/client';
 import { toast } from 'react-hot-toast';
 import { ClipLoader } from 'react-spinners';
-import { useTheme } from '../context/ThemeContext';
+import { FaUsers, FaCalendarCheck, FaCalendarTimes, FaArrowRight } from 'react-icons/fa';
+
+const getLocalTodayISO = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const StatCard = ({ icon, title, value, iconBg, iconColor, to }) => {
+  const content = (
+    <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center gap-4 hover:shadow-md transition-shadow">
+      <div className={`p-3.5 rounded-xl text-2xl ${iconBg} ${iconColor}`}>{icon}</div>
+      <div>
+        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">{value}</p>
+      </div>
+    </div>
+  );
+
+  return to ? <Link to={to}>{content}</Link> : content;
+};
 
 const DashboardOverviewPage = () => {
   const { user } = useAuth();
-  // GEÄNDERT: State-Objekt für die neuen Zählungen anpassen
   const [stats, setStats] = useState({
     coupleCount: 0,
     upcomingSessionCount: 0,
@@ -24,14 +46,10 @@ const DashboardOverviewPage = () => {
           getSessions()
         ]);
 
-        // NEU: Logik zum Aufteilen der Sessions, genau wie auf der Management-Seite
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Zeit für sauberen Vergleich entfernen
+        const todayISO = getLocalTodayISO();
+        const upcomingSessions = sessionsData.filter(s => s.session_date >= todayISO);
+        const pastSessions = sessionsData.filter(s => s.session_date < todayISO);
 
-        const upcomingSessions = sessionsData.filter(s => new Date(s.session_date) >= today);
-        const pastSessions = sessionsData.filter(s => new Date(s.session_date) < today);
-
-        // GEÄNDERT: Den State mit den neuen, detaillierten Werten befüllen
         setStats({
           coupleCount: couplesData.length,
           upcomingSessionCount: upcomingSessions.length,
@@ -53,9 +71,9 @@ const DashboardOverviewPage = () => {
     return (
       <div className="flex justify-center items-center h-64">
         <ClipLoader
-          color={"#3b82f6"}
+          color={"#4f46e5"}
           loading={loading}
-          size={50}
+          size={44}
           aria-label="Loading Spinner"
           data-testid="loader"
         />
@@ -64,30 +82,60 @@ const DashboardOverviewPage = () => {
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-      <h2 className="text-2xl font-bold mb-4">
-        Willkommen zurück, {user ? user.first_name : 'Trainer'}!
-      </h2>
-      <p className="text-gray-600 dark:text-gray-400 mb-6">
-        Hier ist eine Zusammenfassung deiner Aktivitäten in der DanSCoR-App.
-      </p>
-      {/* GEÄNDERT: Grid-Layout für drei Spalten auf mittleren Bildschirmen */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-blue-100 p-4 rounded-lg text-center">
-          <p className="text-4xl font-bold text-blue-800 dark:text-blue-400">{stats.coupleCount}</p>
-          <p className="text-blue-600 font-semibold">Verwaltete Paare</p>
-        </div>
-        
-        {/* NEU: Eigene Karte für anstehende Sessions */}
-        <div className="bg-yellow-100 p-4 rounded-lg text-center">
-          <p className="text-4xl font-bold text-yellow-800 dark:text-yellow-400">{stats.upcomingSessionCount}</p>
-          <p className="text-yellow-600 font-semibold">Anstehende Sessions</p>
-        </div>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
+          Willkommen zurück, {user ? user.first_name : 'Trainer'}!
+        </h1>
+        <p className="text-sm sm:text-base text-gray-500 dark:text-gray-400 mt-1">
+          Hier ist eine Zusammenfassung deiner Aktivitäten in DanSCoR.
+        </p>
+      </div>
 
-        {/* GEÄNDERT: Karte für vergangene Sessions */}
-        <div className="bg-green-100 p-4 rounded-lg text-center">
-          <p className="text-4xl font-bold text-green-800 dark:text-green-400">{stats.pastSessionCount}</p>
-          <p className="text-green-600 dark:text-green-600 font-semibold">Vergangene Sessions</p>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <StatCard
+          icon={<FaUsers />}
+          title="Verwaltete Paare"
+          value={stats.coupleCount}
+          iconBg="bg-indigo-50 dark:bg-indigo-900/30"
+          iconColor="text-indigo-600 dark:text-indigo-400"
+          to="/dashboard/couples"
+        />
+        <StatCard
+          icon={<FaCalendarCheck />}
+          title="Anstehende Trainings"
+          value={stats.upcomingSessionCount}
+          iconBg="bg-amber-50 dark:bg-amber-900/30"
+          iconColor="text-amber-600 dark:text-amber-400"
+          to="/dashboard/sessions"
+        />
+        <StatCard
+          icon={<FaCalendarTimes />}
+          title="Vergangene Trainings"
+          value={stats.pastSessionCount}
+          iconBg="bg-emerald-50 dark:bg-emerald-900/30"
+          iconColor="text-emerald-600 dark:text-emerald-400"
+          to="/dashboard/sessions"
+        />
+      </div>
+
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Schnellzugriff</h2>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            to="/dashboard/sessions"
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold px-4 py-2.5 rounded-lg shadow-sm transition-colors"
+          >
+            <span>Zu den Trainings</span>
+            <FaArrowRight size={12} />
+          </Link>
+          <Link
+            to="/dashboard/couples"
+            className="inline-flex items-center gap-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 text-sm font-semibold px-4 py-2.5 rounded-lg transition-colors"
+          >
+            <span>Paare verwalten</span>
+            <FaArrowRight size={12} />
+          </Link>
         </div>
       </div>
     </div>

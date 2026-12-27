@@ -1,14 +1,14 @@
 // /DaSpCoRate/frontend/src/pages/SessionDetailPage.jsx
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getSessionDetails, getEnrollmentsForSession, getRatingsForSession, createRating, getCouples, updateRating, enrollCoupleByTrainer, unenrollCouple } from '../api/client';
+import { getSessionDetails, getEnrollmentsForSession, getRatingsForSession, createRating, getCouples, updateRating, deleteRating, enrollCoupleByTrainer, unenrollCouple } from '../api/client';
 import RatingTable from '../components/RatingTable';
 import Modal from '../components/Modal';
 import ResultsDisplay from '../components/ResultsDisplay';
 import { ClipLoader } from 'react-spinners';
-import { FaExchangeAlt } from 'react-icons/fa';
+import { FaExchangeAlt, FaChevronLeft, FaChevronRight, FaExclamationTriangle } from 'react-icons/fa';
 import { ALL_CRITERIA, ALL_CRITERIA_KEYS } from '../lib/criteria';
 
 function SessionDetailPage() {
@@ -40,6 +40,13 @@ function SessionDetailPage() {
   const [isAddCoupleModalOpen, setIsAddCoupleModalOpen] = useState(false);
   const [isRemoveConfirmModalOpen, setIsRemoveConfirmModalOpen] = useState(false);
   const [enrollmentToRemove, setEnrollmentToRemove] = useState(null);
+  const [pendingAction, setPendingAction] = useState(null); // 'next_round' | 'finish' | null
+
+  // Verhindert Race-Conditions & 404-Fehler bei schnellen Klicks auf Bewertungen
+  const inFlightCellsRef = useRef(new Set());
+  const queuedPointsRef = useRef(new Map());
+  const ratingsRef = useRef(ratings);
+  ratingsRef.current = ratings;
   
   useEffect(() => {
     const fetchData = async () => {
@@ -95,7 +102,10 @@ function SessionDetailPage() {
     const enrollment = enrollments.find(e => e.couple_id === coupleId);
     if (enrollment) {
       const couple = allCouples.find(c => c.id === coupleId);
-      setEnrollmentToRemove({ ...enrollment, coupleName: `${couple.mrs_first_name} & ${couple.mr_first_name}` });
+      const coupleName = couple
+        ? `${couple.mrs_first_name} & ${couple.mr_first_name}`
+        : `Paar #${coupleId}`;
+      setEnrollmentToRemove({ ...enrollment, coupleName });
       setIsRemoveConfirmModalOpen(true);
     }
   };
@@ -121,27 +131,123 @@ function SessionDetailPage() {
 
   const handleRate = async (coupleId, category, points) => {
     const round = currentRound;
-    const originalRatings = [...ratings];
-    const existingRating = ratings.find(r => r.couple_id === coupleId && r.category === category && r.round === round);
-    let optimisticRatings;
-    if (existingRating) {
-      optimisticRatings = ratings.map(r => r.id === existingRating.id ? { ...r, points } : r);
-    } else {
-      const tempRating = { id: Date.now() * -1, session_id: parseInt(sessionId), couple_id: coupleId, round, category, points, created_at: new Date().toISOString() };
-      optimisticRatings = [...ratings, tempRating];
+    const cellKey = `${coupleId}_${category}_${round}`;
+    const parsedSessionId = parseInt(sessionId, 10);
+    const matchesCell = (r) => r.couple_id === coupleId && r.category === category && r.round === round;
+
+    // Wenn für genau diese Zelle noch ein Request läuft, neuen Wunschwert merken (auch null = löschen)
+    if (inFlightCellsRef.current.has(cellKey)) {
+      queuedPointsRef.current.set(cellKey, points);
+      setRatings(prev => {
+        if (points === null) {
+          return prev.filter(r => !matchesCell(r));
+        }
+        const exists = prev.some(matchesCell);
+        if (exists) {
+          return prev.map(r => (matchesCell(r) ? { ...r, points } : r));
+        }
+        return [
+          ...prev,
+          {
+            id: -Date.now() - Math.floor(Math.random() * 1000),
+            session_id: parsedSessionId,
+            couple_id: coupleId,
+            round,
+            category,
+            points,
+            created_at: new Date().toISOString(),
+          },
+        ];
+      });
+      return;
     }
-    setRatings(optimisticRatings);
-    try {
-      if (existingRating) {
-        await updateRating(existingRating.id, points);
-      } else {
-        await createRating({ session_id: parseInt(sessionId), couple_id: coupleId, round, category, points });
+
+    inFlightCellsRef.current.add(cellKey);
+    const existingRating = ratingsRef.current.find(matchesCell) || null;
+    const tempId = !existingRating && points !== null ? -Date.now() - Math.floor(Math.random() * 1000) : null;
+
+    // Optimistisches Update nur für diese Zelle
+    if (points === null) {
+      if (!existingRating) {
+        inFlightCellsRef.current.delete(cellKey);
+        return;
       }
-      const finalRatingsData = await getRatingsForSession(sessionId);
-      setRatings(finalRatingsData);
+      setRatings(prev => prev.filter(r => !matchesCell(r)));
+    } else if (existingRating) {
+      setRatings(prev => prev.map(r => (matchesCell(r) ? { ...r, points } : r)));
+    } else {
+      const tempRating = {
+        id: tempId,
+        session_id: parsedSessionId,
+        couple_id: coupleId,
+        round,
+        category,
+        points,
+        created_at: new Date().toISOString(),
+      };
+      setRatings(prev => [...prev, tempRating]);
+    }
+
+    const syncCellInState = (serverRating) => {
+      setRatings(prev => {
+        const withoutCell = prev.filter(r => !matchesCell(r));
+        return serverRating ? [...withoutCell, serverRating] : withoutCell;
+      });
+    };
+
+    try {
+      let currentServerRating = null;
+
+      if (points === null) {
+        if (existingRating && existingRating.id > 0) {
+          await deleteRating(existingRating.id);
+        }
+        currentServerRating = null;
+      } else if (existingRating && existingRating.id > 0) {
+        currentServerRating = await updateRating(existingRating.id, points);
+      } else {
+        currentServerRating = await createRating({
+          session_id: parsedSessionId,
+          couple_id: coupleId,
+          round,
+          category,
+          points,
+        });
+      }
+
+      // Falls während des Requests erneut geklickt wurde, letzten Wunschwert nachziehen
+      while (queuedPointsRef.current.has(cellKey)) {
+        const nextPoints = queuedPointsRef.current.get(cellKey);
+        queuedPointsRef.current.delete(cellKey);
+
+        if (nextPoints === null) {
+          if (currentServerRating && currentServerRating.id > 0) {
+            await deleteRating(currentServerRating.id);
+            currentServerRating = null;
+          }
+        } else if (currentServerRating && currentServerRating.id > 0) {
+          if (Number(currentServerRating.points) !== nextPoints) {
+            currentServerRating = await updateRating(currentServerRating.id, nextPoints);
+          }
+        } else {
+          currentServerRating = await createRating({
+            session_id: parsedSessionId,
+            couple_id: coupleId,
+            round,
+            category,
+            points: nextPoints,
+          });
+        }
+      }
+
+      syncCellInState(currentServerRating);
     } catch (err) {
+      queuedPointsRef.current.delete(cellKey);
       toast.error(`Fehler beim Speichern: ${err.message}`);
-      setRatings(originalRatings);
+      // Rollback nur für diese Zelle
+      syncCellInState(existingRating);
+    } finally {
+      inFlightCellsRef.current.delete(cellKey);
     }
   };
 
@@ -165,38 +271,101 @@ function SessionDetailPage() {
     });
   };
 
-  const handleNextRound = () => setCurrentRound(prevRound => prevRound + 1);
-  const handleFinishTraining = () => setIsFinished(true);
+  const handlePreviousRound = () => {
+    setCurrentRound(prevRound => Math.max(1, prevRound - 1));
+  };
 
-  if (loading) { return <div className="flex justify-center items-center h-64"><ClipLoader color={"#3b82f6"} loading={loading} size={50} /></div>; }
+  if (loading) { return <div className="flex justify-center items-center h-64"><ClipLoader color={"#4f46e5"} loading={loading} size={44} /></div>; }
   if (!session) return null;
 
   const enrolledCouplesDetails = enrollments.map(enrollment => {
     const coupleDetails = allCouples.find(c => c.id === enrollment.couple_id);
     return coupleDetails ? { ...coupleDetails, start_number: enrollment.start_number } : null;
-  }).filter(Boolean);
+  }).filter(Boolean).sort((a, b) => a.start_number - b.start_number);
   
   const availableCouples = allCouples.filter(c => !enrollments.some(e => e.couple_id === c.id));
   const ratingsForCurrentRound = ratings.filter(r => r.round === currentRound);
 
   const activeCriteriaForCurrentRound = roundCriteria[currentRound] || ALL_CRITERIA_KEYS;
+  const activeCriteriaObjects = ALL_CRITERIA.filter(c => activeCriteriaForCurrentRound.includes(c.key));
+
+  const missingByCouple = enrolledCouplesDetails
+    .map(couple => {
+      const missingCriteria = activeCriteriaObjects.filter(
+        criterion => !ratingsForCurrentRound.some(
+          r => r.couple_id === couple.id && r.category === criterion.key
+        )
+      );
+      return { couple, missingCriteria };
+    })
+    .filter(entry => entry.missingCriteria.length > 0);
+
+  const totalExpectedCells = enrolledCouplesDetails.length * activeCriteriaObjects.length;
+  const missingCellsCount = missingByCouple.reduce((sum, entry) => sum + entry.missingCriteria.length, 0);
+  const ratedCellsCount = totalExpectedCells - missingCellsCount;
+
+  const executeTransition = (action) => {
+    if (action === 'next_round') {
+      setCurrentRound(prevRound => prevRound + 1);
+    } else if (action === 'finish') {
+      setIsFinished(true);
+    }
+  };
+
+  const requestTransition = (action) => {
+    if (missingCellsCount > 0) {
+      setPendingAction(action);
+      return;
+    }
+    executeTransition(action);
+  };
+
+  const handleConfirmSkipMissing = () => {
+    const action = pendingAction;
+    setPendingAction(null);
+    executeTransition(action);
+  };
+
+  const handleNextRound = () => requestTransition('next_round');
+  const handleFinishTraining = () => requestTransition('finish');
 
   return (
     <>
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg">
-        <div className="flex justify-between items-center mb-4">
+      <div className="bg-white dark:bg-gray-800 p-5 sm:p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
           <div>
-            <h2 className="text-2xl font-semibold mb-1">{session.title}</h2>
-            <p className="text-gray-600 dark:text-gray-400">Datum: {new Date(session.session_date).toLocaleDateString('de-DE')}</p>
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{session.title}</h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Datum: {new Date(session.session_date).toLocaleDateString('de-DE')}</p>
           </div>
-          {!isFinished && <button onClick={openAddCoupleModal} className="bg-green-500 dark:bg-green-600 hover:bg-green-600 dark:hover:bg-green-700 text-white font-bold py-2 px-4 rounded">+ Paar zur Session hinzufügen</button>}
+          {!isFinished && (
+            <button
+              type="button"
+              onClick={openAddCoupleModal}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors"
+            >
+              + Paar zur Session hinzufügen
+            </button>
+          )}
         </div>
 
         {!isFinished ? (
           <div>
-            <h3 className="text-xl font-semibold my-4">Bewertungstabelle (Runde {currentRound})</h3>
-            <div className="mb-4 p-3 bg-gray-100 dark:bg-gray-700 rounded-md">
-              <label className="block text-gray-700 dark:text-gray-300 text-sm font-bold mb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 my-5">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Bewertungstabelle (Runde {currentRound})</h2>
+              {enrolledCouplesDetails.length > 0 && (
+                <span
+                  className={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                    missingCellsCount === 0
+                      ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'
+                  }`}
+                >
+                  Bewertet: {ratedCellsCount} / {totalExpectedCells}
+                </span>
+              )}
+            </div>
+            <div className="mb-5 p-4 bg-gray-50 dark:bg-gray-900/40 border border-gray-200/80 dark:border-gray-700 rounded-xl">
+              <label className="block text-gray-700 dark:text-gray-300 text-xs font-semibold uppercase tracking-wide mb-2.5">
                 Wertungskriterien für Runde {currentRound}
               </label>
               <div className="flex flex-wrap gap-2">
@@ -205,16 +374,19 @@ function SessionDetailPage() {
                     type="button"
                     key={criterion.key}
                     onClick={() => handleCriteriaToggle(criterion.key)}
-                    className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                    className={`px-3 py-1.5 text-xs rounded-full transition-colors ${
                       activeCriteriaForCurrentRound.includes(criterion.key)
-                        ? 'bg-blue-600 text-white font-semibold'
-                        : 'bg-gray-300 dark:bg-gray-600 hover:bg-gray-400'
+                        ? 'bg-indigo-600 text-white font-semibold shadow-sm'
+                        : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700'
                     }`}
                   >
                     {criterion.abbr}
                   </button>
                 ))}
               </div>
+              <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
+                Tipp: <strong>1× Tippen</strong> = volle Punktzahl (1–3) · <strong>2× Tippen</strong> = −0,5 Punkte · <strong>3× Tippen</strong> = Wertung entfernen
+              </p>
             </div>
             {enrolledCouplesDetails.length > 0 ? (
               <RatingTable 
@@ -226,23 +398,53 @@ function SessionDetailPage() {
                 isTransposedView={isTransposedView}
                 activeCriteria={activeCriteriaForCurrentRound}
               />
-            ) : <p>Noch keine Paare für diese Session angemeldet.</p>}
+            ) : <p className="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">Noch keine Paare für diese Session angemeldet.</p>}
           </div>
-        ) : <ResultsDisplay ratings={ratings} enrolledCouples={enrolledCouplesDetails} session={session} />}
+        ) : (
+          <ResultsDisplay
+            ratings={ratings}
+            enrolledCouples={enrolledCouplesDetails}
+            session={session}
+            onBackToRating={() => setIsFinished(false)}
+          />
+        )}
         
         {!isFinished && enrolledCouplesDetails.length > 0 && (
-          <div className="mt-6 flex justify-between items-center">
+          <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
             <button
+              type="button"
               onClick={() => setIsTransposedView(!isTransposedView)}
-              className="bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-bold py-2 px-4 rounded flex items-center gap-2"
+              className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-sm font-semibold py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors"
               title="Ansicht wechseln"
             >
               <FaExchangeAlt />
               {isTransposedView ? 'Standardansicht' : 'Kompaktansicht'}
             </button>
-            <div className="flex gap-4">
-              <button onClick={handleNextRound} className="bg-gray-500 dark:bg-gray-600 hover:bg-gray-600 dark:hover:bg-gray-700 text-white font-bold py-2 px-4 rounded">Nächste Runde</button>
-              <button onClick={handleFinishTraining} className="bg-red-500 dark:bg-red-600 hover:bg-red-600 dark:hover:bg-red-700 text-white font-bold py-2 px-4 rounded">Training beenden</button>
+            <div className="flex flex-wrap justify-end gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={handlePreviousRound}
+                disabled={currentRound <= 1}
+                className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 disabled:opacity-40 disabled:cursor-not-allowed text-gray-800 dark:text-gray-100 text-sm font-semibold py-2.5 px-4 rounded-lg flex items-center gap-2 transition-colors"
+              >
+                <FaChevronLeft size={12} />
+                Vorherige Runde
+              </button>
+              <button
+                type="button"
+                onClick={handleNextRound}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg flex items-center gap-2 shadow-sm transition-colors"
+              >
+                Nächste Runde
+                <FaChevronRight size={12} />
+              </button>
+              <button
+                type="button"
+                onClick={handleFinishTraining}
+                className="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg shadow-sm transition-colors"
+              >
+                Training beenden
+              </button>
             </div>
           </div>
         )}
@@ -250,25 +452,92 @@ function SessionDetailPage() {
 
       <Modal isOpen={isAddCoupleModalOpen} onClose={() => setIsAddCoupleModalOpen(false)} title="Paar zur Session hinzufügen">
         <div>
-          <h3 className="font-semibold mb-2">Verfügbare Paare</h3>
+          <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Verfügbare Paare</h3>
           {availableCouples.length > 0 ? (
-            <ul className="max-h-80 overflow-y-auto">
+            <ul className="max-h-80 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700">
               {availableCouples.map(couple => (
-                <li key={couple.id} className="border-b last:border-b-0">
-                  <button onClick={() => handleAddCoupleToSession(couple.id)} className="w-full text-left p-3 hover:bg-blue-50 dark:hover:bg-blue-600 transition-colors duration-150">{couple.mrs_first_name} & {couple.mr_first_name}</button>
+                <li key={couple.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleAddCoupleToSession(couple.id)}
+                    className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-lg transition-colors"
+                  >
+                    {couple.mrs_first_name} & {couple.mr_first_name}
+                  </button>
                 </li>
               ))}
             </ul>
-          ) : <p>Alle Paare sind bereits für diese Session angemeldet.</p>}
+          ) : <p className="text-sm text-gray-500 dark:text-gray-400">Alle Paare sind bereits für diese Session angemeldet.</p>}
         </div>
       </Modal>
 
       <Modal isOpen={isRemoveConfirmModalOpen} onClose={closeRemoveConfirmModal} title="Paar entfernen">
         <div>
-          <p>Möchtest du das Paar <span className="font-bold">{enrollmentToRemove?.coupleName}</span> wirklich aus der Session entfernen? Alle Bewertungen für dieses Paar in dieser Session werden ebenfalls gelöscht.</p>
-         <div className="flex justify-end mt-6 space-x-4">
-            <button onClick={closeRemoveConfirmModal} className="px-4 py-2 bg-gray-300 dark:bg-gray-600 rounded hover:bg-gray-400 dark:hover:bg-gray-500">Abbrechen</button>
-            <button onClick={handleRemoveConfirm} className="px-4 py-2 bg-red-600 dark:bg-red-700 text-white rounded hover:bg-red-700 dark:hover:bg-red-800">Entfernen</button>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Möchtest du das Paar <span className="font-bold text-gray-900 dark:text-white">{enrollmentToRemove?.coupleName}</span> wirklich aus der Session entfernen? Alle Bewertungen für dieses Paar in dieser Session werden ebenfalls gelöscht.</p>
+          <div className="flex justify-end mt-6 gap-3">
+            <button onClick={closeRemoveConfirmModal} className="px-4 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600">Abbrechen</button>
+            <button onClick={handleRemoveConfirm} className="px-4 py-2 text-sm font-semibold bg-rose-600 text-white rounded-lg hover:bg-rose-700 shadow-sm">Entfernen</button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={!!pendingAction}
+        onClose={() => setPendingAction(null)}
+        title={`Offene Bewertungen in Runde ${currentRound}`}
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 p-3.5 rounded-lg bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm">
+            <FaExclamationTriangle className="mt-0.5 flex-shrink-0" />
+            <div>
+              {ratedCellsCount === 0 ? (
+                <p>
+                  In <strong>Runde {currentRound}</strong> wurden noch keine Bewertungen eingetragen.
+                </p>
+              ) : (
+                <p>
+                  In <strong>Runde {currentRound}</strong> sind noch{' '}
+                  <strong>{missingCellsCount}</strong> aktive Wertungsfelder offen. Falls du diese
+                  absichtlich weggelassen hast, kannst du einfach fortfahren.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {ratedCellsCount > 0 && (
+            <ul className="max-h-56 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+              {missingByCouple.map(({ couple, missingCriteria }) => (
+                <li key={couple.id} className="py-2">
+                  <span className="font-semibold text-gray-800 dark:text-gray-100">
+                    Nr. {couple.start_number} ({couple.mrs_first_name} &amp; {couple.mr_first_name}):
+                  </span>{' '}
+                  <span className="text-gray-600 dark:text-gray-400">
+                    {missingCriteria.map(c => c.abbr).join(', ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setPendingAction(null)}
+              className="px-4 py-2 text-sm bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 font-medium"
+            >
+              Zurück zur Bewertung
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmSkipMissing}
+              className={`px-4 py-2 text-sm text-white rounded-lg font-semibold shadow-sm ${
+                pendingAction === 'finish'
+                  ? 'bg-rose-600 hover:bg-rose-700'
+                  : 'bg-indigo-600 hover:bg-indigo-700'
+              }`}
+            >
+              {pendingAction === 'finish' ? 'Trotzdem beenden' : 'Trotzdem nächste Runde'}
+            </button>
           </div>
         </div>
       </Modal>

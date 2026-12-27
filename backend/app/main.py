@@ -1,9 +1,13 @@
 # /DaSpCoRate/backend/app/main.py
 
+import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import Integer, inspect, text
 from app.core.database import engine
 from app.models import trainer, couple, session, rating, session_enrollment, admin
+
+logger = logging.getLogger(__name__)
 
 trainer.Base.metadata.create_all(bind=engine)
 couple.Base.metadata.create_all(bind=engine)
@@ -11,6 +15,31 @@ session.Base.metadata.create_all(bind=engine)
 rating.Base.metadata.create_all(bind=engine)
 session_enrollment.Base.metadata.create_all(bind=engine)
 admin.Base.metadata.create_all(bind=engine)
+
+
+def _ensure_decimal_rating_points() -> None:
+    """
+    Stellt verlustfrei sicher, dass ratings.points halbe Punkte (DECIMAL(3,1)) speichern kann.
+    Bestehende INT-Werte (1, 2, 3) bleiben dabei vollständig als 1.0, 2.0, 3.0 erhalten.
+    """
+    try:
+        inspector = inspect(engine)
+        if "ratings" not in inspector.get_table_names():
+            return
+        columns = {col["name"]: col for col in inspector.get_columns("ratings")}
+        points_col = columns.get("points")
+        if points_col and isinstance(points_col["type"], Integer):
+            if engine.dialect.name == "mysql":
+                with engine.begin() as conn:
+                    conn.execute(
+                        text("ALTER TABLE ratings MODIFY COLUMN points DECIMAL(3,1) NOT NULL")
+                    )
+                logger.info("Migrated ratings.points column from INT to DECIMAL(3,1).")
+    except Exception as exc:
+        logger.warning("Could not verify/migrate ratings.points column: %s", exc)
+
+
+_ensure_decimal_rating_points()
 
 from app.api.v1.api import api_router
 from app.core.config import settings

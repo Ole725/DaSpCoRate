@@ -35,7 +35,7 @@ function AdminConsentPage() {
       // Nach dem Senden die Liste neu laden, um sie zu leeren
       fetchPendingCouples(); 
     } catch (error) {
-      toast.error(error.response?.data?.detail || "Fehler beim Versenden der E-Mails.");
+      toast.error(error.message || "Fehler beim Versenden der E-Mails.");
       console.error(error);
     } finally {
       setSending(false);
@@ -43,31 +43,31 @@ function AdminConsentPage() {
   };
 
   return (
-    <div className="p-6 bg-gray-50 dark:bg-gray-900 min-h-full">
-      <div className="flex justify-between items-center mb-8">
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
-            <h1 className="text-3xl font-bold text-gray-800 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">
             Einwilligungs-Management
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
+          </h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Verwalten Sie die DSGVO-Einwilligungen der Tanzpaare.
-            </p>
+          </p>
         </div>
         <button
           onClick={handleSendEmails}
           disabled={sending || pendingCouples.length === 0}
-          className="px-4 py-2 bg-indigo-600 text-white font-semibold rounded-md shadow-sm hover:bg-indigo-700 disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center"
+          className="px-4 py-2.5 bg-indigo-600 text-white text-sm font-semibold rounded-lg shadow-sm hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
         >
           {sending ? (
-            <ClipLoader color={"#fff"} size={20} className="mr-2" />
+            <ClipLoader color={"#fff"} size={18} />
           ) : (
             'E-Mails jetzt senden'
           )}
         </button>
       </div>
 
-      <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-md">
-        <h2 className="text-xl font-bold text-gray-800 dark:text-white mb-4">
+      <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80">
+        <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">
           Paare mit ausstehender Einwilligung ({pendingCouples.length})
         </h2>
         {loading ? (
@@ -77,20 +77,22 @@ function AdminConsentPage() {
         ) : pendingCouples.length > 0 ? (
           <ul className="divide-y divide-gray-200 dark:divide-gray-700">
             {pendingCouples.map((couple) => (
-              <li key={couple.id} className="py-3 flex justify-between items-center">
+              <li key={couple.id} className="py-3.5 flex justify-between items-center gap-4">
                 <div>
-                  <p className="font-medium text-gray-800 dark:text-white">
+                  <p className="font-medium text-gray-900 dark:text-white">
                     {couple.mr_first_name} & {couple.mrs_first_name}
                   </p>
                   <p className="text-sm text-gray-500 dark:text-gray-400">{couple.email}</p>
                 </div>
-                <p className="text-sm text-amber-500 font-semibold">Ausstehend</p>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  Ausstehend
+                </span>
               </li>
             ))}
           </ul>
         ) : (
           <p className="text-center py-8 text-gray-500 dark:text-gray-400">
-            🎉 Alle Paare haben ihre Einwilligung gegeben.
+            Alle Paare haben ihre Einwilligung gegeben.
           </p>
         )}
       </div>

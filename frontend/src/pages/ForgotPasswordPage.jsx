@@ -16,25 +16,23 @@ const ForgotPasswordPage = () => {
     setLoading(true);
 
     try {
-      // Wir nutzen apiClient statt axios. 
-      // Die BaseURL (/api/v1) ist schon drin, also nur noch den Restpfad angeben.
-      await apiClient.post(`/auth/password-recovery/${email}`);
+      await apiClient.post(`/auth/password-recovery/${encodeURIComponent(email.trim())}`);
       
       setEmailSent(true);
       toast.success('Falls die E-Mail existiert, haben wir einen Link gesendet!');
     } catch (error) {
       console.error(error);
-      toast.error('Etwas ist schiefgelaufen. Bitte versuche es später erneut.');
+      toast.error(error.response?.data?.detail || 'Etwas ist schiefgelaufen. Bitte versuche es später erneut.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-white dark:bg-gray-800 p-8 rounded-lg shadow-md border border-gray-200 dark:border-gray-700">
+    <div className="py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div className="max-w-md w-full space-y-6 bg-white dark:bg-gray-800 p-8 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
+          <h2 className="text-center text-2xl font-bold text-gray-900 dark:text-white">
             Passwort vergessen?
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">
@@ -43,10 +41,10 @@ const ForgotPasswordPage = () => {
         </div>
 
         {!emailSent ? (
-          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <form className="space-y-4" onSubmit={handleSubmit}>
             <div>
-              <label htmlFor="email-address" className="sr-only">
-                E-Mail Adresse
+              <label htmlFor="email-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
+                E-Mail-Adresse
               </label>
               <input
                 id="email-address"
@@ -54,27 +52,25 @@ const ForgotPasswordPage = () => {
                 type="email"
                 autoComplete="email"
                 required
-                className="appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 placeholder-gray-500 text-gray-900 dark:text-white dark:bg-gray-700 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder="E-Mail Adresse"
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3.5 py-2.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="name@beispiel.de"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
-            <div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-              >
-                {loading ? 'Sende...' : 'Link senden'}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-2.5 px-4 text-sm font-semibold rounded-lg text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 transition-colors"
+            >
+              {loading ? 'Sende...' : 'Link senden'}
+            </button>
           </form>
         ) : (
           <div className="text-center">
-            <div className="bg-green-100 dark:bg-green-900 border border-green-400 text-green-700 dark:text-green-200 px-4 py-3 rounded relative mb-4">
-              <strong className="font-bold">E-Mail gesendet! </strong>
+            <div className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 px-4 py-3 rounded-lg mb-4 text-sm">
+              <strong className="font-semibold">E-Mail gesendet! </strong>
               <span className="block sm:inline">Bitte prüfe deinen Posteingang (und Spam-Ordner).</span>
             </div>
             <p className="text-sm text-gray-500 dark:text-gray-400 mt-4">
@@ -83,8 +79,8 @@ const ForgotPasswordPage = () => {
           </div>
         )}
 
-        <div className="text-center mt-4">
-          <Link to="/login" className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400">
+        <div className="text-center pt-2">
+          <Link to="/login" className="text-sm font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 hover:underline">
             Zurück zum Login
           </Link>
         </div>

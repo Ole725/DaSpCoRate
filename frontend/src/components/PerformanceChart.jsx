@@ -10,7 +10,7 @@ import {
   Tooltip,
   Legend,
 } from 'recharts';
-import { useTheme } from '../context/ThemeContext';
+import { formatPoints } from '../lib/criteria';
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -21,7 +21,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 
         {/* Zeige die Gesamtpunktzahl, wenn sie vorhanden ist */}
         {payload.find(p => p.dataKey === 'totalScore') && (
-           <p className="text-indigo-600 dark:text-indigo-400 font-semibold">{`Gesamtpunktzahl: ${data.totalScore}`}</p>
+           <p className="text-indigo-600 dark:text-indigo-400 font-semibold">{`Gesamtpunktzahl: ${formatPoints(data.totalScore)}`}</p>
         )}
 
         <div className="mt-2 border-t pt-2">
@@ -29,7 +29,7 @@ const CustomTooltip = ({ active, payload, label }) => {
           <ul className="list-disc list-inside text-sm">
             {/* Iteriere über die Payload, um die Runden im Tooltip anzuzeigen */}
             {payload.filter(p => p.dataKey.startsWith('round_')).map(p => (
-              <li key={p.dataKey} style={{ color: p.stroke }}>{`${p.name}: ${p.value} Punkte`}</li>
+              <li key={p.dataKey} style={{ color: p.stroke }}>{`${p.name}: ${formatPoints(p.value)} Punkte`}</li>
             ))}
           </ul>
         </div>

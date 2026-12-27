@@ -69,7 +69,7 @@ CREATE TABLE `ratings` (
   `couple_id` INT NOT NULL,
   `round` INT NOT NULL,
   `category` VARCHAR(255) NOT NULL,
-  `points` INT NOT NULL,
+  `points` DECIMAL(3,1) NOT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   FOREIGN KEY (`session_id`) REFERENCES `sessions`(`id`) ON DELETE CASCADE,

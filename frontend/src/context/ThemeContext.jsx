@@ -50,6 +50,7 @@ export const ThemeProvider = ({ children }) => {
 };
 
 // 3. Erstelle einen benutzerdefinierten Hook für einfachen Zugriff
+// eslint-disable-next-line react-refresh/only-export-components
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (context === undefined) {
