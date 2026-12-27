@@ -93,7 +93,7 @@ def update_rating(self, db: Session, rating_id: int, rating_in: schemas_rating.R
     """
     db_rating = db.query(models_rating.Rating).filter(models_rating.Rating.id == rating_id).first()
     if db_rating:
-        update_data = rating_in.dict(exclude_unset=True)
+        update_data = rating_in.model_dump(exclude_unset=True)
         for key, value in update_data.items():
             setattr(db_rating, key, value)
         db.add(db_rating)

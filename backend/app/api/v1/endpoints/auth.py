@@ -92,6 +92,12 @@ async def recover_password(email: str, background_tasks: BackgroundTasks, db: Se
     Schritt 1: Benutzer fordert Passwort-Reset an.
     Sendet eine E-Mail mit einem Reset-Token, falls die E-Mail existiert.
     """
+    if not conf:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="E-Mail-Versand ist derzeit nicht konfiguriert.",
+        )
+
     user = find_user_by_email(db, email=email)
 
     # Sicherheit: Wir geben immer 200 OK zurück, auch wenn die E-Mail nicht existiert,
@@ -202,13 +208,19 @@ def reset_password(
         raise HTTPException(status_code=400, detail="Ungültiges Token (keine E-Mail enthalten).")
 
     # 2. User suchen
+    if not conf:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="E-Mail-Versand ist derzeit nicht konfiguriert.",
+        )
+
     user = find_user_by_email(db, email=email)
     if not user:
         raise HTTPException(status_code=404, detail="Benutzer nicht gefunden.")
 
     # 3. Neues Passwort hashen und speichern
     hashed_password = security.get_password_hash(token_data.new_password)
-    user.hashed_password = hashed_password
+    user.password_hash = hashed_password
     db.add(user)
     db.commit()
 

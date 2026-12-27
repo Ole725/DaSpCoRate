@@ -28,3 +28,12 @@ def create_admin(db: Session, admin: schemas_admin.AdminCreate):
     db.refresh(db_admin)
     
     return db_admin
+
+def update_admin_password(db: Session, admin_id: int, new_password_hash: str):
+    db_admin = db.query(models_admin.Admin).filter(models_admin.Admin.id == admin_id).first()
+    if db_admin:
+        db_admin.password_hash = new_password_hash
+        db.add(db_admin)
+        db.commit()
+        db.refresh(db_admin)
+    return db_admin

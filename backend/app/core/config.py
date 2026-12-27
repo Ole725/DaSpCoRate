@@ -29,14 +29,17 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 180
 
-    # E-Mail Settings
-    MAIL_USERNAME: str
-    MAIL_PASSWORD: str
-    MAIL_FROM: str
+    # E-Mail Settings (optional, damit z.B. Test-Services ohne Mail-Config starten können)
+    MAIL_USERNAME: Optional[str] = None
+    MAIL_PASSWORD: Optional[str] = None
+    MAIL_FROM: Optional[str] = None
     MAIL_PORT: int = 587
-    MAIL_SERVER: str
+    MAIL_SERVER: Optional[str] = None
     MAIL_STARTTLS: bool = True
     MAIL_SSL_TLS: bool = False
+
+    # SQL-Logging (lokal bei Bedarf auf true setzen, in Produktion false lassen)
+    SQLALCHEMY_ECHO: bool = False
 
     class Config:
         # Nur wenn wir NICHT in Cloud Run sind, laden wir die .env-Datei.
@@ -51,7 +54,7 @@ settings = Settings()
 # Wir versuchen, die Konfiguration zu erstellen.
 # Wenn Variablen fehlen (z.B. lokal ohne Internet), wird conf auf None gesetzt.
 try:
-    if settings.MAIL_USERNAME and settings.MAIL_PASSWORD:
+    if settings.MAIL_USERNAME and settings.MAIL_PASSWORD and settings.MAIL_FROM and settings.MAIL_SERVER:
         conf = ConnectionConfig(
             MAIL_USERNAME=settings.MAIL_USERNAME,
             MAIL_PASSWORD=settings.MAIL_PASSWORD,

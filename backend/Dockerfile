@@ -18,6 +18,9 @@ RUN pip install --no-cache-dir --upgrade -r /code/requirements.txt
 # 5. Den gesamten App-Code kopieren (wird durch Volume Mount im Dev-Modus überschrieben)
 COPY . /code/
 
-# 6. Den Befehl zum Starten der Anwendung definieren
-# FastAPI wird auf allen Netzwerk-Interfaces innerhalb des Containers lauschen
-CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}
+# 6. Standard-Port für Cloud Run dokumentieren (dynamisch über PORT)
+EXPOSE 8080
+
+# 7. Den Befehl zum Starten der Anwendung definieren
+# exec stellt sicher, dass Uvicorn als PID 1 läuft und SIGTERM sauber empfängt.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080}"]

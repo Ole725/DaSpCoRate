@@ -26,6 +26,3 @@ def authenticate(self, db: Session, *, email: str, password: str) -> Union[Train
     return None
 
 user = type('CRUDUser', (), {'authenticate': authenticate})()
-
-def count_by_role(db: Session, *, role: str) -> int:
-    return db.query(User).filter(User.role == role).count()

@@ -40,7 +40,7 @@ def create_trainer(self, db: Session, trainer: schemas_trainer.TrainerCreate):
 def update_trainer(self, db: Session, trainer_id: int, trainer_in: schemas_trainer.TrainerUpdate):
     db_trainer = db.query(models_trainer.Trainer).filter(models_trainer.Trainer.id == trainer_id).first()
     if db_trainer:
-        update_data = trainer_in.dict(exclude_unset=True) # Nur gesetzte Werte aktualisieren
+        update_data = trainer_in.model_dump(exclude_unset=True) # Nur gesetzte Werte aktualisieren
         for key, value in update_data.items():
             setattr(db_trainer, key, value)
         db.add(db_trainer)

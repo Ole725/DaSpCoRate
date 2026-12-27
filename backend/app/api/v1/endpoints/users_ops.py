@@ -6,7 +6,7 @@ from typing import Union
 
 from app.core.database import get_db
 from app.core import security
-from app.crud import trainer as crud_trainer, couple as crud_couple
+from app.crud import trainer as crud_trainer, couple as crud_couple, admin as crud_admin
 from app.models.trainer import Trainer
 from app.models.couple import Couple
 from app.models.admin import Admin
@@ -36,6 +36,7 @@ def change_current_user_password(
         crud_trainer.update_password(db, trainer_id=current_user.id, new_password_hash=new_password_hash)
     elif isinstance(current_user, Couple):
         crud_couple.update_password(db, couple_id=current_user.id, new_password_hash=new_password_hash)
-    # HINWEIS: Passwort-Änderung für Admins kann hier später hinzugefügt werden
+    elif isinstance(current_user, Admin):
+        crud_admin.update_admin_password(db, admin_id=current_user.id, new_password_hash=new_password_hash)
     
     return {"message": "Password updated successfully."}
