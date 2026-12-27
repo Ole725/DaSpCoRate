@@ -44,7 +44,7 @@ steps:
     - 'deploy'
     - 'daspcorate-frontend'
     - '--image=europe-west3-docker.pkg.dev/$PROJECT_ID/daspcorate-repo/frontend:latest'
-    - '--region=europe-west3'
+    - '--region=europe-west4'
     - '--platform=managed'
     - '--port=80'
     - '--max-instances=3'
