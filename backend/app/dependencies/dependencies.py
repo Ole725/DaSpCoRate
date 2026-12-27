@@ -18,7 +18,7 @@ from app.core.database import SessionLocal, engine
 from app.core import security
 from app import models, schemas
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
 
 def get_token_data(token: str = Depends(oauth2_scheme)) -> TokenData:
     credentials_exception = HTTPException(
@@ -28,6 +28,8 @@ def get_token_data(token: str = Depends(oauth2_scheme)) -> TokenData:
     )
     try:
         payload = security.decode_access_token(token)
+        if payload is None:
+            raise credentials_exception
         email = payload.get("sub")
         role = payload.get("role")
         if not email or not role:
