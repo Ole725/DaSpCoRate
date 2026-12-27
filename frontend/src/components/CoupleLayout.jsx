@@ -39,8 +39,9 @@ function CoupleLayout() {
       <header className="bg-white/95 dark:bg-gray-800/95 backdrop-blur border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link to="/couple-dashboard" className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
-              DanSCoR
+            <Link to="/couple-dashboard" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+              <img src="/favicon.svg" alt="" className="w-7 h-7 rounded-lg shadow-sm" />
+              <span>DanSCoR</span>
             </Link>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-700/60">
               Paar

@@ -26,8 +26,9 @@ function PublicLayout() {
     <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
       <header className="bg-white/95 dark:bg-gray-800/95 backdrop-blur border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center">
-          <Link to="/" className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
-            DanSCoR
+          <Link to="/" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+            <img src="/favicon.svg" alt="" className="w-7 h-7 rounded-lg shadow-sm" />
+            <span>DanSCoR</span>
           </Link>
           <div className="flex items-center gap-2">
             <button

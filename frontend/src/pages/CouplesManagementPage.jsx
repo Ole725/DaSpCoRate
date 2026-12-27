@@ -1,29 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { getCouples, createCouple, updateCouple, deleteCouple } from '../api/client';
 import toast from 'react-hot-toast';
-import { FaPlus, FaEye, FaEyeSlash } from 'react-icons/fa';
+import { FaPlus, FaEye, FaEyeSlash, FaSearch } from 'react-icons/fa';
 import { ClipLoader } from 'react-spinners';
 import Modal from '../components/Modal';
 import ReusableTableRow from '../components/CoupleTableRow';
-
-// --- KONSTANTEN ---
-
-const START_GROUPS = [
-  { value: 'Mas V', label: 'Masters V (Mas V)' }, { value: 'Mas IV', label: 'Masters IV (Mas IV)' },
-  { value: 'Mas III', label: 'Masters III (Mas III)' }, { value: 'Mas II', label: 'Masters II (Mas II)' },
-  { value: 'Hgr II', label: 'Hauptgruppe II (Hgr II)' }, { value: 'Hgr', label: 'Hauptgruppe (Hgr)' },
-  { value: 'Jug', label: 'Jugend (Jug)' }, { value: 'Mas I', label: 'Masters I (Mas I)' },
-  { value: 'Jun II', label: 'Junioren II (Jun II)' }, { value: 'Jun I', label: 'Junioren I (Jun I)' },
-  { value: 'Kin II', label: 'Kinder II (Kin II)' }, { value: 'Kin I', label: 'Kinder I (Kin I)' },
-];
-const START_CLASSES = [
-  { value: 'S', label: 'S' }, { value: 'A', label: 'A' }, { value: 'B', label: 'B' },
-  { value: 'C', label: 'C' }, { value: 'D', label: 'D' }, { value: 'E', label: 'E' },
-];
-const DANCE_STYLES = [
-  { value: 'Std', label: 'Standard (Std)' }, { value: 'Lat', label: 'Latein (Lat)' },
-  { value: 'Std & Lat', label: 'Standard & Latein (Std & Lat)' },
-];
+import { START_GROUPS, START_CLASSES, DANCE_STYLES } from '../lib/criteria';
 
 const INITIAL_FORM_STATE = {
   mr_first_name: '', mrs_first_name: '', email: '', phone_number: '',
@@ -32,9 +14,19 @@ const INITIAL_FORM_STATE = {
 
 // Finale Spalten-Konfiguration für die Tabelle
 const tableHeaders = [
-  { key: 'name', label: 'Name', render: (item) => `${item.mrs_first_name} ${item.mr_first_name}` },
-  { key: 'phone', label: 'Telefon', render: (item) => item.phone_number, headerClassName: 'hidden sm:table-cell', className: 'hidden sm:table-cell text-gray-600 dark:text-gray-300' },
-  { key: 'email', label: 'E-Mail', render: (item) => item.email, headerClassName: 'hidden md:table-cell', className: 'hidden md:table-cell text-gray-600 dark:text-gray-300' },
+  { key: 'name', label: 'Name', render: (item) => `${item.mrs_first_name} & ${item.mr_first_name}` },
+  {
+    key: 'category',
+    label: 'Klasse',
+    render: (item) => (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-700/60">
+        {item.start_group} {item.start_class} · {item.dance_style}
+      </span>
+    ),
+    headerClassName: 'hidden sm:table-cell',
+    className: 'hidden sm:table-cell',
+  },
+  { key: 'email', label: 'E-Mail', render: (item) => item.email, headerClassName: 'hidden lg:table-cell', className: 'hidden lg:table-cell text-gray-600 dark:text-gray-300' },
   { key: 'id', label: 'ID', render: (item) => item.id, className: 'font-medium text-gray-500 dark:text-gray-400' },
 ];
 
@@ -54,9 +46,23 @@ function CoupleManagementPage() {
     const [expandedRowId, setExpandedRowId] = useState(null);
     const [isActionLoading, setIsActionLoading] = useState(false);
 
-    // NEU: States für Passwort-Sichtbarkeit
+    // NEU: States für Passwort-Sichtbarkeit & Suche/Filter
     const [showCreatePassword, setShowCreatePassword] = useState(false);
     const [showEditPassword, setShowEditPassword] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const [styleFilter, setStyleFilter] = useState('');
+    const [classFilter, setClassFilter] = useState('');
+
+    const filteredCouples = useMemo(() => {
+        const q = searchQuery.trim().toLowerCase();
+        return couples.filter((c) => {
+            if (styleFilter && c.dance_style !== styleFilter) return false;
+            if (classFilter && c.start_class !== classFilter) return false;
+            if (!q) return true;
+            const haystack = `${c.mrs_first_name} ${c.mr_first_name} ${c.email} ${c.start_group} ${c.start_class} ${c.dance_style} ${c.phone_number || ''}`.toLowerCase();
+            return haystack.includes(q);
+        });
+    }, [couples, searchQuery, styleFilter, classFilter]);
 
     // --- DATENABRUF ---
     const fetchCouples = async () => {
@@ -203,34 +209,73 @@ function CoupleManagementPage() {
                 </div>
                 
                 {isListVisible && (
-                    <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200/80 dark:border-gray-700/80 rounded-xl overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                            <thead className="bg-gray-50 dark:bg-gray-700/60">
-                                <tr>
-                                    <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Aktion</th>
-                                    {tableHeaders.map((header) => (
-                                        <th key={header.key} className={`px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider ${header.headerClassName || ''}`}>
-                                            {header.label}
-                                        </th>
+                    <div className="space-y-4">
+                        <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex flex-col sm:flex-row gap-3">
+                            <div className="relative flex-1">
+                                <FaSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
+                                <input
+                                    type="text"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    placeholder="Paare suchen (Name, Gruppe, E-Mail)..."
+                                    className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 pl-9 pr-3.5 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                />
+                            </div>
+                            <div className="flex gap-2">
+                                <select
+                                    value={classFilter}
+                                    onChange={(e) => setClassFilter(e.target.value)}
+                                    aria-label="Nach Klasse filtern"
+                                    className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                    <option value="">Alle Klassen</option>
+                                    {START_CLASSES.map(opt => <option key={opt.value} value={opt.value}>Klasse {opt.label}</option>)}
+                                </select>
+                                <select
+                                    value={styleFilter}
+                                    onChange={(e) => setStyleFilter(e.target.value)}
+                                    aria-label="Nach Stil filtern"
+                                    className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 px-3 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                >
+                                    <option value="">Alle Stile</option>
+                                    {DANCE_STYLES.map(opt => <option key={opt.value} value={opt.value}>{opt.value}</option>)}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="bg-white dark:bg-gray-800 shadow-sm border border-gray-200/80 dark:border-gray-700/80 rounded-xl overflow-x-auto">
+                            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                <thead className="bg-gray-50 dark:bg-gray-700/60">
+                                    <tr>
+                                        <th className="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider">Aktion</th>
+                                        {tableHeaders.map((header) => (
+                                            <th key={header.key} className={`px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-300 uppercase tracking-wider ${header.headerClassName || ''}`}>
+                                                {header.label}
+                                            </th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                                    {filteredCouples.map((couple) => (
+                                        <ReusableTableRow
+                                            key={couple.id}
+                                            item={couple}
+                                            headers={tableHeaders}
+                                            isExpanded={expandedRowId === couple.id}
+                                            onToggle={handleToggleRow}
+                                            onEdit={openEditModal}
+                                            onDelete={openDeleteModal}
+                                            isActionLoading={isActionLoading && expandedRowId === couple.id}
+                                        />
                                     ))}
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                                {couples.map((couple) => (
-                                    <ReusableTableRow
-                                        key={couple.id}
-                                        item={couple}
-                                        headers={tableHeaders}
-                                        isExpanded={expandedRowId === couple.id}
-                                        onToggle={handleToggleRow}
-                                        onEdit={openEditModal}
-                                        onDelete={openDeleteModal}
-                                        isActionLoading={isActionLoading && expandedRowId === couple.id}
-                                    />
-                                ))}
-                            </tbody>
-                        </table>
-                        {couples.length === 0 && !loading && <p className="text-center py-8 text-gray-500 dark:text-gray-400">Keine Paare gefunden.</p>}
+                                </tbody>
+                            </table>
+                            {filteredCouples.length === 0 && !loading && (
+                                <p className="text-center py-8 text-sm text-gray-500 dark:text-gray-400">
+                                    {couples.length === 0 ? 'Keine Paare gefunden.' : 'Keine Paare passen zu deiner Suche.'}
+                                </p>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

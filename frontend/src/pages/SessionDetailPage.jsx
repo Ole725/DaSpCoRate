@@ -8,7 +8,7 @@ import RatingTable from '../components/RatingTable';
 import Modal from '../components/Modal';
 import ResultsDisplay from '../components/ResultsDisplay';
 import { ClipLoader } from 'react-spinners';
-import { FaExchangeAlt, FaChevronLeft, FaChevronRight, FaExclamationTriangle } from 'react-icons/fa';
+import { FaExchangeAlt, FaChevronLeft, FaChevronRight, FaExclamationTriangle, FaPlus, FaSearch } from 'react-icons/fa';
 import { ALL_CRITERIA, ALL_CRITERIA_KEYS } from '../lib/criteria';
 
 function SessionDetailPage() {
@@ -38,6 +38,7 @@ function SessionDetailPage() {
 
   const [isTransposedView, setIsTransposedView] = useState(false);
   const [isAddCoupleModalOpen, setIsAddCoupleModalOpen] = useState(false);
+  const [coupleSearch, setCoupleSearch] = useState('');
   const [isRemoveConfirmModalOpen, setIsRemoveConfirmModalOpen] = useState(false);
   const [enrollmentToRemove, setEnrollmentToRemove] = useState(null);
   const [pendingAction, setPendingAction] = useState(null); // 'next_round' | 'finish' | null
@@ -82,7 +83,10 @@ function SessionDetailPage() {
     }
   }, [roundCriteria, sessionId]);
 
-  const openAddCoupleModal = () => setIsAddCoupleModalOpen(true);
+  const openAddCoupleModal = () => {
+    setCoupleSearch('');
+    setIsAddCoupleModalOpen(true);
+  };
 
   const handleAddCoupleToSession = async (coupleId) => {
     const maxStartNumber = enrollments.reduce((max, e) => Math.max(max, e.start_number), 0);
@@ -284,7 +288,14 @@ function SessionDetailPage() {
   }).filter(Boolean).sort((a, b) => a.start_number - b.start_number);
   
   const availableCouples = allCouples.filter(c => !enrollments.some(e => e.couple_id === c.id));
+  const filteredAvailableCouples = availableCouples.filter(c => {
+    const q = coupleSearch.trim().toLowerCase();
+    if (!q) return true;
+    return `${c.mrs_first_name} ${c.mr_first_name} ${c.start_group} ${c.start_class} ${c.dance_style}`.toLowerCase().includes(q);
+  });
   const ratingsForCurrentRound = ratings.filter(r => r.round === currentRound);
+  const maxRound = Math.max(currentRound, ...ratings.map(r => r.round), 1);
+  const roundNumbers = Array.from({ length: maxRound }, (_, i) => i + 1);
 
   const activeCriteriaForCurrentRound = roundCriteria[currentRound] || ALL_CRITERIA_KEYS;
   const activeCriteriaObjects = ALL_CRITERIA.filter(c => activeCriteriaForCurrentRound.includes(c.key));
@@ -350,11 +361,45 @@ function SessionDetailPage() {
 
         {!isFinished ? (
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 my-5">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Bewertungstabelle (Runde {currentRound})</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 my-5">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">Bewertungstabelle</h2>
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Runden">
+                  {roundNumbers.map((roundNum) => {
+                    const isActive = roundNum === currentRound;
+                    const hasRatings = ratings.some(r => r.round === roundNum);
+                    return (
+                      <button
+                        key={roundNum}
+                        type="button"
+                        onClick={() => setCurrentRound(roundNum)}
+                        className={`px-3 py-1 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5 ${
+                          isActive
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
+                        }`}
+                      >
+                        <span>R{roundNum}</span>
+                        {hasRatings && (
+                          <span className={`w-1.5 h-1.5 rounded-full ${isActive ? 'bg-emerald-300' : 'bg-emerald-500'}`} />
+                        )}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={handleNextRound}
+                    title="Neue Runde starten"
+                    className="px-2.5 py-1 text-xs font-semibold rounded-full bg-indigo-50 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-700/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 inline-flex items-center gap-1 transition-colors"
+                  >
+                    <FaPlus size={9} />
+                    <span>R{maxRound + 1}</span>
+                  </button>
+                </div>
+              </div>
               {enrolledCouplesDetails.length > 0 && (
                 <span
-                  className={`text-xs font-semibold px-3 py-1 rounded-full border ${
+                  className={`text-xs font-semibold px-3 py-1 rounded-full border tabular-nums ${
                     missingCellsCount === 0
                       ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                       : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-600'
@@ -451,23 +496,46 @@ function SessionDetailPage() {
       </div>
 
       <Modal isOpen={isAddCoupleModalOpen} onClose={() => setIsAddCoupleModalOpen(false)} title="Paar zur Session hinzufügen">
-        <div>
-          <h3 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-2">Verfügbare Paare</h3>
-          {availableCouples.length > 0 ? (
-            <ul className="max-h-80 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700">
-              {availableCouples.map(couple => (
+        <div className="space-y-3">
+          {availableCouples.length > 0 && (
+            <div className="relative">
+              <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={13} />
+              <input
+                type="text"
+                value={coupleSearch}
+                onChange={(e) => setCoupleSearch(e.target.value)}
+                placeholder="Paar suchen (Name, Gruppe, Stil)..."
+                className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700/80 pl-9 pr-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          )}
+          <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            Verfügbare Paare ({filteredAvailableCouples.length})
+          </h3>
+          {filteredAvailableCouples.length > 0 ? (
+            <ul className="max-h-72 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700">
+              {filteredAvailableCouples.map(couple => (
                 <li key={couple.id}>
                   <button
                     type="button"
                     onClick={() => handleAddCoupleToSession(couple.id)}
-                    className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-lg transition-colors"
+                    className="w-full text-left px-3 py-2.5 text-sm font-medium text-gray-800 dark:text-gray-200 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:text-indigo-700 dark:hover:text-indigo-300 rounded-lg transition-colors flex items-center justify-between gap-2"
                   >
-                    {couple.mrs_first_name} & {couple.mr_first_name}
+                    <span>{couple.mrs_first_name} & {couple.mr_first_name}</span>
+                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400">
+                      {couple.start_group} {couple.start_class} · {couple.dance_style}
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : <p className="text-sm text-gray-500 dark:text-gray-400">Alle Paare sind bereits für diese Session angemeldet.</p>}
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400 py-3 text-center">
+              {availableCouples.length === 0
+                ? 'Alle Paare sind bereits für diese Session angemeldet.'
+                : 'Kein Paar passt zu deiner Suche.'}
+            </p>
+          )}
         </div>
       </Modal>
 

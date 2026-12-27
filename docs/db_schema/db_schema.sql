@@ -94,3 +94,21 @@ CREATE TABLE `session_enrollment` (
   UNIQUE KEY `unique_session_couple` (`session_id`, `couple_id`), -- Verhindert Doppel-Anmeldungen
   UNIQUE KEY `unique_session_start_number` (`session_id`, `start_number`) -- Verhindert doppelte Startnummern pro Session
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+--
+-- Tabellenstruktur für Tabelle `couple_round_styles`
+--
+-- Speichert pro Paar, Session und Runde, ob Standard ('Std') oder Latein ('Lat') getanzt wurde.
+--
+CREATE TABLE `couple_round_styles` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `session_id` INT NOT NULL,
+  `couple_id` INT NOT NULL,
+  `round` INT NOT NULL,
+  `dance_style` VARCHAR(10) NOT NULL DEFAULT 'Std',
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  FOREIGN KEY (`session_id`) REFERENCES `sessions`(`id`) ON DELETE CASCADE,
+  FOREIGN KEY (`couple_id`) REFERENCES `couples`(`id`) ON DELETE CASCADE,
+  UNIQUE KEY `uq_couple_round_style` (`session_id`, `couple_id`, `round`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

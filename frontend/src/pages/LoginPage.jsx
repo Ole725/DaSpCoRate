@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { MdMan, MdWoman } from 'react-icons/md';
 import { FaSun, FaMoon, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import Footer from '../components/Footer';
+import dancesportCoupleImg from '../assets/dancesport-couple.jpg';
 
 function LoginPage() {
   const { login } = useAuth();
@@ -48,12 +48,15 @@ function LoginPage() {
 
       <main className="flex-grow flex items-center justify-center p-4">
         <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200/80 dark:border-gray-700/80 max-w-4xl w-full flex flex-col md:flex-row overflow-hidden">
-          <div className="w-full md:w-1/2 bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-800 text-white p-10 md:p-12 flex flex-col justify-center items-center text-center">
-            <div className="flex items-center justify-center text-6xl mb-5 text-indigo-200 gap-1">
-              <MdMan />
-              <MdWoman />
+          <div className="w-full md:w-1/2 bg-gradient-to-br from-[#3836b5] via-[#2b2d7a] to-[#172038] text-white p-8 md:p-10 flex flex-col justify-center items-center text-center">
+            <div className="w-56 h-56 sm:w-64 sm:h-64 mb-5 rounded-2xl overflow-hidden shadow-lg ring-1 ring-white/15">
+              <img
+                src={dancesportCoupleImg}
+                alt="Tanzsport-Paar bereit für die Fläche"
+                className="w-full h-full object-cover object-center select-none"
+              />
             </div>
-            <h1 className="text-3xl font-extrabold tracking-tight mb-3">Willkommen bei DanSCoR</h1>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2.5">Willkommen bei DanSCoR</h1>
             <p className="text-indigo-100/90 text-sm leading-relaxed max-w-xs">
               Eure moderne Web-App für strukturierte Trainings-Bewertungen und Leistungsentwicklung im Tanzsport.
             </p>

@@ -38,8 +38,9 @@ const AdminLayout = () => {
       <header className="bg-white/95 dark:bg-gray-800/95 backdrop-blur border-b border-gray-200 dark:border-gray-700 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-3 flex justify-between items-center gap-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Link to="/admin" className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
-              DanSCoR
+            <Link to="/admin" className="flex items-center gap-2 text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+              <img src="/favicon.svg" alt="" className="w-7 h-7 rounded-lg shadow-sm" />
+              <span>DanSCoR</span>
             </Link>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-700/60">
               Admin

@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Integer, inspect, text
 from app.core.database import engine
-from app.models import trainer, couple, session, rating, session_enrollment, admin
+from app.models import trainer, couple, session, rating, session_enrollment, admin, round_style
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +15,7 @@ session.Base.metadata.create_all(bind=engine)
 rating.Base.metadata.create_all(bind=engine)
 session_enrollment.Base.metadata.create_all(bind=engine)
 admin.Base.metadata.create_all(bind=engine)
+round_style.Base.metadata.create_all(bind=engine)
 
 
 def _ensure_decimal_rating_points() -> None:
@@ -39,7 +40,34 @@ def _ensure_decimal_rating_points() -> None:
         logger.warning("Could not verify/migrate ratings.points column: %s", exc)
 
 
+def _migrate_masters_to_senioren() -> None:
+    """
+    Benennt bestehende Startgruppen 'Mas I'..'Mas V' verlustfrei in 'Sen I'..'Sen V' um.
+    Berührt keine Bewertungen, IDs oder andere Tabellen.
+    """
+    try:
+        inspector = inspect(engine)
+        if "couples" not in inspector.get_table_names():
+            return
+        mapping = {
+            "Mas I": "Sen I",
+            "Mas II": "Sen II",
+            "Mas III": "Sen III",
+            "Mas IV": "Sen IV",
+            "Mas V": "Sen V",
+        }
+        with engine.begin() as conn:
+            for old_val, new_val in mapping.items():
+                conn.execute(
+                    text("UPDATE couples SET start_group = :new_val WHERE start_group = :old_val"),
+                    {"new_val": new_val, "old_val": old_val},
+                )
+    except Exception as exc:
+        logger.warning("Could not migrate Mas -> Sen start groups: %s", exc)
+
+
 _ensure_decimal_rating_points()
+_migrate_masters_to_senioren()
 
 from app.api.v1.api import api_router
 from app.core.config import settings

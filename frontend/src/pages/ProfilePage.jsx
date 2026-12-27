@@ -4,32 +4,7 @@ import { getMe, updateMyCoupleProfile, changeMyPassword } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ClipLoader } from 'react-spinners';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
-
-const START_GROUPS = [
-  { value: 'Mas V', label: 'Masters V (Mas V)' },
-  { value: 'Mas IV', label: 'Masters IV (Mas IV)' },
-  { value: 'Mas III', label: 'Masters III (Mas III)' },
-  { value: 'Mas II', label: 'Masters II (Mas II)' },
-  { value: 'Hgr II', label: 'Hauptgruppe II (Hgr II)' },
-  { value: 'Hgr', label: 'Hauptgruppe (Hgr)' },
-  { value: 'Jug', label: 'Jugend (Jug)' },
-  { value: 'Mas I', label: 'Masters I (Mas I)' },
-  { value: 'Jun II', label: 'Junioren II (Jun II)' },
-  { value: 'Jun I', label: 'Junioren I (Jun I)' },
-  { value: 'Kin II', label: 'Kinder II (Kin II)' },
-  { value: 'Kin I', label: 'Kinder I (Kin I)' },
-];
-
-const START_CLASSES = [
-  { value: 'S', label: 'S' }, { value: 'A', label: 'A' }, { value: 'B', label: 'B' },
-  { value: 'C', label: 'C' }, { value: 'D', label: 'D' }, { value: 'E', label: 'E' },
-];
-
-const DANCE_STYLES = [
-  { value: 'Std', label: 'Standard (Std)' },
-  { value: 'Lat', label: 'Latein (Lat)' },
-  { value: 'Std & Lat', label: 'Standard & Latein (Std & Lat)' },
-];
+import { START_GROUPS, START_CLASSES, DANCE_STYLES } from '../lib/criteria';
 
 function ProfilePage() {
   const { refreshUser } = useAuth();

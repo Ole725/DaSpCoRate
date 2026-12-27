@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#312e81"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="40" y1="12" x2="52" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <!-- 3 aufsteigende Wertungsbalken (1 -> 2 -> 3) -->
+  <rect x="13" y="36" width="10" height="15" rx="3.5" fill="#c7d2fe"/>
+  <rect x="27" y="26" width="10" height="25" rx="3.5" fill="#ffffff"/>
+  <rect x="41" y="16" width="10" height="35" rx="3.5" fill="url(#accent)"/>
+  <!-- Dezenter Halbe-Punkte-Akzent über dem 3. Balken -->
+  <circle cx="46" cy="11" r="2.2" fill="#fde68a"/>
+</svg>

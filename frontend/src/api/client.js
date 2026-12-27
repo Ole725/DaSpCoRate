@@ -274,6 +274,40 @@ export const getMyRatings = async () => {
 };
 
 
+// --- RUNDEN-TANZSTIL-FUNKTIONEN (STANDARD / LATEIN PRO RUNDE) ---
+
+export const getMyRoundStyles = async () => {
+  try {
+    const response = await apiClient.get('/round-styles/me');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile');
+  }
+};
+
+export const saveMyRoundStyle = async (sessionId, round, danceStyle) => {
+  try {
+    const response = await apiClient.put('/round-styles/me', {
+      session_id: sessionId,
+      round,
+      dance_style: danceStyle,
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Speichern des Tanzstils');
+  }
+};
+
+export const getCoupleRoundStyles = async (coupleId) => {
+  try {
+    const response = await apiClient.get(`/round-styles/couple/${coupleId}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile');
+  }
+};
+
+
 // --- KONTAKT-FUNKTION ---
 
 export const sendContactForm = async (formData) => {

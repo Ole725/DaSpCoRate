@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { getRatingsByCoupleId, getCoupleById, getSessions } from '../api/client';
+import { getRatingsByCoupleId, getCoupleById, getSessions, getCoupleRoundStyles } from '../api/client';
 import RatingViewTable from '../components/RatingViewTable';
 import { ClipLoader } from 'react-spinners';
 import { FaListUl, FaTable, FaChartLine, FaVideo } from 'react-icons/fa';
@@ -17,6 +17,7 @@ function CouplesRatingPage() {
   const [coupleInfo, setCoupleInfo] = useState(null); 
   const [ratings, setRatings] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [roundStyles, setRoundStyles] = useState({});
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('default');
 
@@ -25,14 +26,20 @@ function CouplesRatingPage() {
 
     const fetchData = async () => {
       try {
-        const [ratingsData, sessionsData, coupleData] = await Promise.all([
+        const [ratingsData, sessionsData, coupleData, stylesData] = await Promise.all([
           getRatingsByCoupleId(coupleId),
           getSessions(), 
           getCoupleById(coupleId),
+          getCoupleRoundStyles(coupleId).catch(() => []),
         ]);
         setRatings(ratingsData);
         setSessions(sessionsData);
         setCoupleInfo(coupleData);
+        const stylesMap = {};
+        stylesData.forEach(item => {
+          stylesMap[`${item.session_id}_${item.round}`] = item.dance_style;
+        });
+        setRoundStyles(stylesMap);
       } catch (err) {
         toast.error(`Fehler beim Laden der Daten: ${err.message}`);
       } finally {
@@ -174,12 +181,29 @@ function CouplesRatingPage() {
           <div className="space-y-6">
             {Object.values(sessionGroup.rounds)
               .sort((a, b) => a.roundNumber - b.roundNumber)
-              .map(roundGroup => (
-                <div key={roundGroup.roundNumber}>
-                  <h4 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-2">Runde {roundGroup.roundNumber}</h4>
-                  <RatingViewTable ratings={roundGroup.ratings} round={roundGroup.roundNumber} />
-                </div>
-              ))}
+              .map(roundGroup => {
+                const styleKey = `${sessionGroup.sessionInfo.id}_${roundGroup.roundNumber}`;
+                const activeStyle = roundStyles[styleKey] || 'Std';
+                return (
+                  <div key={roundGroup.roundNumber}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <h4 className="text-base font-semibold text-gray-800 dark:text-gray-200">
+                        Runde {roundGroup.roundNumber}
+                      </h4>
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                          activeStyle === 'Lat'
+                            ? 'bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                            : 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                        }`}
+                      >
+                        {activeStyle === 'Lat' ? 'Latein' : 'Standard'}
+                      </span>
+                    </div>
+                    <RatingViewTable ratings={roundGroup.ratings} round={roundGroup.roundNumber} />
+                  </div>
+                );
+              })}
           </div>
         </div>
       ))}

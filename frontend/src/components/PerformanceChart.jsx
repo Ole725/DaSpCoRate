@@ -11,25 +11,24 @@ import {
   Legend,
 } from 'recharts';
 import { formatPoints } from '../lib/criteria';
+import { useTheme } from '../context/ThemeContext';
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-white dark:bg-gray-800 p-4 border border-gray-300 dark:border-gray-700 rounded-lg shadow-lg">
-        <p className="font-bold text-gray-800 dark:text-gray-200">{`Training am ${label}`}</p>
+      <div className="bg-white dark:bg-gray-800 p-4 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg">
+        <p className="font-bold text-gray-900 dark:text-gray-100">{`Training am ${label}`}</p>
 
-        {/* Zeige die Gesamtpunktzahl, wenn sie vorhanden ist */}
         {payload.find(p => p.dataKey === 'totalScore') && (
-           <p className="text-indigo-600 dark:text-indigo-400 font-semibold">{`Gesamtpunktzahl: ${formatPoints(data.totalScore)}`}</p>
+          <p className="text-indigo-600 dark:text-indigo-400 font-semibold mt-1">{`Gesamtpunktzahl: ${formatPoints(data.totalScore)}`}</p>
         )}
 
-        <div className="mt-2 border-t pt-2">
-          <p className="text-sm text-gray-600 dark:text-gray-400">Runden-Details:</p>
-          <ul className="list-disc list-inside text-sm">
-            {/* Iteriere über die Payload, um die Runden im Tooltip anzuzeigen */}
+        <div className="mt-2 border-t border-gray-200 dark:border-gray-700 pt-2">
+          <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1">Runden-Details</p>
+          <ul className="space-y-0.5 text-sm">
             {payload.filter(p => p.dataKey.startsWith('round_')).map(p => (
-              <li key={p.dataKey} style={{ color: p.stroke }}>{`${p.name}: ${formatPoints(p.value)} Punkte`}</li>
+              <li key={p.dataKey} style={{ color: p.stroke }} className="font-medium">{`${p.name}: ${formatPoints(p.value)} Punkte`}</li>
             ))}
           </ul>
         </div>
@@ -39,42 +38,43 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-// Vordefinierte Farben für die Runden-Linien
-const ROUND_COLORS = ['#82ca9d', '#ffc658', '#ff8042', '#8884d8', '#ff7300'];
+const ROUND_COLORS = ['#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#06b6d4'];
 
-// GEÄNDERT: Die Komponente akzeptiert jetzt eine `rounds`-Prop
 function PerformanceChart({ data, rounds }) {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const gridStroke = isDark ? '#374151' : '#e5e7eb';
+  const axisColor = isDark ? '#9ca3af' : '#6b7280';
+
   return (
     <ResponsiveContainer width="100%" height={400}>
       <LineChart
         data={data}
-        margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+        margin={{ top: 10, right: 30, left: 10, bottom: 5 }}
       >
-        <CartesianGrid strokeDasharray="3 3" />
-        <XAxis dataKey="sessionDate" />
-        <YAxis />
+        <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} />
+        <XAxis dataKey="sessionDate" stroke={axisColor} tick={{ fill: axisColor, fontSize: 12 }} />
+        <YAxis stroke={axisColor} tick={{ fill: axisColor, fontSize: 12 }} />
         <Tooltip content={<CustomTooltip />} />
-        <Legend />
+        <Legend wrapperStyle={{ fontSize: 13, color: axisColor }} />
         <Line
           type="monotone"
           dataKey="totalScore"
           name="Gesamtpunktzahl"
-          stroke="#4f46e5"
-          strokeWidth={3} // Machen wir die Hauptlinie dicker
-          activeDot={{ r: 8 }}
+          stroke={isDark ? '#818cf8' : '#4f46e5'}
+          strokeWidth={3}
+          activeDot={{ r: 7 }}
         />
-        
-        {/* Dynamisches Rendern der Linien für jede Runde */}
+
         {rounds.map((roundNum, index) => (
           <Line
             key={roundNum}
             type="monotone"
             dataKey={`round_${roundNum}`}
             name={`Runde ${roundNum}`}
-            // Wähle eine Farbe aus unserem Array. Der Modulo (%) verhindert Fehler, falls es mehr Runden als Farben gibt.
             stroke={ROUND_COLORS[index % ROUND_COLORS.length]}
-            strokeWidth={1.5}
-            strokeDasharray="5 5" // Gestrichelte Linie zur Unterscheidung
+            strokeWidth={1.75}
+            strokeDasharray="5 5"
           />
         ))}
       </LineChart>

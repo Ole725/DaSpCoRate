@@ -1,7 +1,7 @@
 // /DaSpCoRate/frontend/src/pages/CoupleHistoryPage.jsx
 import { useState, useEffect, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { getMyRatings, getSessions } from '../api/client';
+import { getMyRatings, getSessions, getMyRoundStyles, saveMyRoundStyle } from '../api/client';
 import RatingViewTable from '../components/RatingViewTable';
 import { ClipLoader } from 'react-spinners';
 import { FaListUl, FaTable, FaChartLine, FaVideo } from 'react-icons/fa';
@@ -14,18 +14,25 @@ const formatDateDE = (dateStr) =>
 function CoupleHistoryPage() {
   const [ratings, setRatings] = useState([]);
   const [sessions, setSessions] = useState([]);
+  const [roundStyles, setRoundStyles] = useState({});
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState('default');
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [ratingsData, sessionsData] = await Promise.all([
+        const [ratingsData, sessionsData, stylesData] = await Promise.all([
           getMyRatings(),
           getSessions(),
+          getMyRoundStyles().catch(() => []),
         ]);
         setRatings(ratingsData);
         setSessions(sessionsData);
+        const stylesMap = {};
+        stylesData.forEach(item => {
+          stylesMap[`${item.session_id}_${item.round}`] = item.dance_style;
+        });
+        setRoundStyles(stylesMap);
       } catch (err) {
         toast.error(`Fehler beim Laden deiner Daten: ${err.message}`);
       } finally {
@@ -34,6 +41,20 @@ function CoupleHistoryPage() {
     };
     fetchData();
   }, []);
+
+  const handleRoundStyleChange = async (sessionId, roundNumber, nextStyle) => {
+    const key = `${sessionId}_${roundNumber}`;
+    const prevStyle = roundStyles[key] || 'Std';
+    if (prevStyle === nextStyle) return;
+
+    setRoundStyles(prev => ({ ...prev, [key]: nextStyle }));
+    try {
+      await saveMyRoundStyle(sessionId, roundNumber, nextStyle);
+    } catch (err) {
+      setRoundStyles(prev => ({ ...prev, [key]: prevStyle }));
+      toast.error(err.message || 'Tanzstil konnte nicht gespeichert werden.');
+    }
+  };
   
   // Gruppiere die Bewertungen jetzt primär nach Session
   const sessionsWithRatings = useMemo(() => {
@@ -165,12 +186,48 @@ function CoupleHistoryPage() {
           <div className="space-y-6">
             {Object.values(sessionGroup.rounds)
               .sort((a, b) => a.roundNumber - b.roundNumber)
-              .map(roundGroup => (
-                <div key={roundGroup.roundNumber}>
-                  <h4 className="text-base font-semibold text-gray-800 dark:text-gray-200 mb-2">Runde {roundGroup.roundNumber}</h4>
-                  <RatingViewTable ratings={roundGroup.ratings} round={roundGroup.roundNumber} />
-                </div>
-              ))}
+              .map(roundGroup => {
+                const styleKey = `${sessionGroup.sessionInfo.id}_${roundGroup.roundNumber}`;
+                const activeStyle = roundStyles[styleKey] || 'Std';
+                return (
+                  <div key={roundGroup.roundNumber}>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                      <h4 className="text-base font-semibold text-gray-800 dark:text-gray-200">
+                        Runde {roundGroup.roundNumber}
+                      </h4>
+                      <div
+                        className="inline-flex rounded-lg bg-gray-100 dark:bg-gray-700/80 p-0.5 border border-gray-200 dark:border-gray-600"
+                        role="group"
+                        aria-label={`Tanzstil für Runde ${roundGroup.roundNumber}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleRoundStyleChange(sessionGroup.sessionInfo.id, roundGroup.roundNumber, 'Std')}
+                          className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+                            activeStyle === 'Std'
+                              ? 'bg-indigo-600 text-white shadow-sm'
+                              : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                          }`}
+                        >
+                          Standard
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRoundStyleChange(sessionGroup.sessionInfo.id, roundGroup.roundNumber, 'Lat')}
+                          className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${
+                            activeStyle === 'Lat'
+                              ? 'bg-rose-600 text-white shadow-sm'
+                              : 'text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white'
+                          }`}
+                        >
+                          Latein
+                        </button>
+                      </div>
+                    </div>
+                    <RatingViewTable ratings={roundGroup.ratings} round={roundGroup.roundNumber} />
+                  </div>
+                );
+              })}
           </div>
         </div>
       ))}
