@@ -1,11 +1,11 @@
 # /DaSpCoRate/backend/Dockerfile (Final und Korrekt)
 
 # 1. Basis-Image
-FROM python:3.9-slim
+FROM python:3.12-slim
 
 # 2. Umgebungsvariablen setzen
-ENV PYTHONDONTWRITEBYTECODE 1
-ENV PYTHONUNBUFFERED 1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 # 3. Arbeitsverzeichnis im Container setzen
 # DIES IST DER ENTSCHEIDENDE PUNKT

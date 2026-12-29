@@ -1,7 +1,7 @@
 # /DaSpCoRate/frontend/Dockerfile (NEUE PRODUKTIONSVERSION)
 
 # --- STUFE 1: Die Bau-Werkstatt (Build Stage) ---
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 ARG VITE_API_URL
 
@@ -22,7 +22,7 @@ RUN VITE_API_URL=${VITE_API_URL} npm run build
 
 
 # --- STUFE 2: Der Auslieferungs-Server (Production Stage) ---
-FROM nginx:1.25-alpine
+FROM nginx:stable-alpine
 
 # Kopiere die fertigen, statischen Dateien aus der Bau-Werkstatt (Stufe 1)
 # in das Verzeichnis, aus dem Nginx Webseiten ausliefert.
