@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     # SQL-Logging (lokal bei Bedarf auf true setzen, in Produktion false lassen)
     SQLALCHEMY_ECHO: bool = False
 
+    # Swagger/OpenAPI lokal aktiv, in Cloud Run standardmäßig aus
+    ENABLE_DOCS: bool = not IS_CLOUD_RUN
+
     # Nur wenn wir NICHT in Cloud Run sind, laden wir die .env-Datei.
     model_config = SettingsConfigDict(
         env_file=".env" if not IS_CLOUD_RUN else None,

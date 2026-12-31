@@ -1,5 +1,5 @@
 // /DaSpCoRate/frontend/src/App.jsx (FINALE, SAUBERE VERSION)
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuth } from './context/AuthContext';
@@ -11,25 +11,31 @@ import DashboardLayout from './components/DashboardLayout';
 import CoupleLayout from './components/CoupleLayout';
 import PublicLayout from './components/PublicLayout';
 
-// Pages
-import ConsentPage from './pages/ConsentPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
-import DashboardOverviewPage from './pages/DashboardOverviewPage';
-import CouplesManagementPage from './pages/CouplesManagementPage';
-import SessionsManagementPage from './pages/SessionsManagementPage';
-import SessionDetailPage from './pages/SessionDetailPage';
-import CoupleDashboardPage from './pages/CoupleDashboardPage';
-import CoupleHistoryPage from './pages/CoupleHistoryPage';
-import ProfilePage from './pages/ProfilePage';
-import ImpressumPage from './pages/ImpressumPage';
-import DatenschutzPage from './pages/DatenschutzPage';
-import ContactPage from './pages/ContactPage';
-import LoginPage from './pages/LoginPage';
-import AdminTrainerManagementPage from './pages/AdminTrainerManagementPage';
-import CouplesRatingPage from './pages/CouplesRatingPage';
-import AdminConsentPage from './pages/AdminConsentPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
+// Pages (Lazy-Loaded für schnelles Laden auf Smartphones)
+const ConsentPage = lazy(() => import('./pages/ConsentPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const DashboardOverviewPage = lazy(() => import('./pages/DashboardOverviewPage'));
+const CouplesManagementPage = lazy(() => import('./pages/CouplesManagementPage'));
+const SessionsManagementPage = lazy(() => import('./pages/SessionsManagementPage'));
+const SessionDetailPage = lazy(() => import('./pages/SessionDetailPage'));
+const CoupleDashboardPage = lazy(() => import('./pages/CoupleDashboardPage'));
+const CoupleHistoryPage = lazy(() => import('./pages/CoupleHistoryPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const ImpressumPage = lazy(() => import('./pages/ImpressumPage'));
+const DatenschutzPage = lazy(() => import('./pages/DatenschutzPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const AdminTrainerManagementPage = lazy(() => import('./pages/AdminTrainerManagementPage'));
+const CouplesRatingPage = lazy(() => import('./pages/CouplesRatingPage'));
+const AdminConsentPage = lazy(() => import('./pages/AdminConsentPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+
+const PageFallback = () => (
+  <div className="flex items-center justify-center min-h-[40vh]">
+    <div className="text-sm font-medium text-gray-500 dark:text-gray-400">Lade Seite...</div>
+  </div>
+);
 
 function App() {
   const { isAuthenticated, user, loading } = useAuth();
@@ -44,6 +50,7 @@ function App() {
 
   return (
     <div>
+      <Suspense fallback={<PageFallback />}>
       <Routes>
         
         {/* 1. Login steht alleine (bringt eigenes Layout mit) */}
@@ -112,6 +119,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
 
       </Routes>
+      </Suspense>
       <Toaster position="top-right" />
     </div>
   );

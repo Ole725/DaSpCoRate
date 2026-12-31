@@ -1,8 +1,8 @@
 # /DaSpCoRate/backend/app/api/v1/endpoints/ratings.py
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from typing import List, Union
+from typing import List, Optional, Union
 
 from app.core.database import get_db
 from app.schemas import rating as schemas_rating
@@ -93,14 +93,60 @@ def delete_existing_rating(
     crud_rating.delete(db, rating_id=rating_id)
     return
 
+@router.get("/me/summary", response_model=schemas_rating.CoupleRatingSummary)
+def read_my_rating_summary(
+    db: Session = Depends(get_db),
+    current_couple: Couple = Depends(get_current_couple),
+):
+    return crud_rating.get_couple_summary(db, couple_id=current_couple.id)
+
+
+@router.get("/me/sessions", response_model=schemas_rating.PaginatedCoupleRatingSessions)
+def read_my_rating_sessions(
+    limit: Optional[int] = Query(default=10, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    load_all: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_couple: Couple = Depends(get_current_couple),
+):
+    return crud_rating.get_couple_sessions(
+        db,
+        couple_id=current_couple.id,
+        offset=0 if load_all else offset,
+        limit=None if load_all else limit,
+    )
+
+
 @router.get("/me", response_model=List[schemas_rating.RatingInDB])
 def read_my_ratings(
     db: Session = Depends(get_db),
-    # KORREKTUR: Verwende den neuen Funktionsnamen
     current_couple: Couple = Depends(get_current_couple)
 ):
     ratings = crud_rating.get_by_couple(db, couple_id=current_couple.id)
     return ratings
+
+
+@router.get("/couple/{couple_id}/sessions", response_model=schemas_rating.PaginatedCoupleRatingSessions)
+def read_rating_sessions_for_a_couple(
+    couple_id: int,
+    limit: Optional[int] = Query(default=10, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    load_all: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    current_user: Union[Trainer, Admin] = Depends(get_current_trainer_or_admin),
+):
+    """Get ratings grouped and paginated by complete training sessions for a couple."""
+    db_couple = crud_couple.get(db, couple_id=couple_id)
+    if not db_couple:
+        raise HTTPException(status_code=404, detail="Couple not found.")
+
+    return crud_rating.get_couple_sessions(
+        db,
+        couple_id=couple_id,
+        offset=0 if load_all else offset,
+        limit=None if load_all else limit,
+    )
+
 
 @router.get("/couple/{couple_id}", response_model=List[schemas_rating.RatingInDB])
 def read_ratings_for_a_couple(

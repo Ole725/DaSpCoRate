@@ -47,7 +47,9 @@ function SessionDetailPage() {
   const inFlightCellsRef = useRef(new Set());
   const queuedPointsRef = useRef(new Map());
   const ratingsRef = useRef(ratings);
-  ratingsRef.current = ratings;
+  useEffect(() => {
+    ratingsRef.current = ratings;
+  }, [ratings]);
   
   useEffect(() => {
     const fetchData = async () => {

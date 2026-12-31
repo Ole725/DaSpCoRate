@@ -146,7 +146,20 @@ function SessionsManagementPage() {
   };
 
   useEffect(() => {
-    fetchSessions();
+    let active = true;
+    getSessions()
+      .then((data) => {
+        if (active) setSessions(data);
+      })
+      .catch((err) => {
+        toast.error(`Fehler beim Laden der Trainings: ${err.message}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // --- HANDLER: ERSTELLEN ---

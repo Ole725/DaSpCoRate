@@ -23,20 +23,21 @@ function AdminTrainerManagementPage() {
     const [formData, setFormData] = useState(INITIAL_FORM_STATE);
 
     useEffect(() => {
-        fetchTrainers();
+        let active = true;
+        getTrainers()
+            .then((data) => {
+                if (active) setTrainers(data);
+            })
+            .catch((error) => {
+                toast.error(error.message);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
-
-    const fetchTrainers = async () => {
-        try {
-            setLoading(true);
-            const data = await getTrainers();
-            setTrainers(data);
-        } catch (error) {
-            toast.error(error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleOpenModal = (trainer = null) => {
         setEditingTrainer(trainer);

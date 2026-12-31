@@ -3,7 +3,7 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
-from jose import JWTError
+import jwt
 from typing import Union
 
 from app.core import security
@@ -13,10 +13,6 @@ from app.models.trainer import Trainer
 from app.models.couple import Couple
 from app.models.admin import Admin
 from app.schemas.token import TokenData
-from app.crud import user as crud_user
-from app.core.database import SessionLocal, engine
-from app.core import security
-from app import models, schemas
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
 
@@ -35,7 +31,7 @@ def get_token_data(token: str = Depends(oauth2_scheme)) -> TokenData:
         if not email or not role:
             raise credentials_exception
         return TokenData(email=email, role=role)
-    except JWTError:
+    except jwt.PyJWTError:
         raise credentials_exception
 
 # --- DIE ZENTRALE "GEHIRN"-FUNKTION ---

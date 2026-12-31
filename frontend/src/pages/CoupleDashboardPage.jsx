@@ -1,7 +1,7 @@
 // /frontend/src/pages/CoupleDashboardPage.jsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyRatings } from '../api/client';
+import { getMyRatingSummary } from '../api/client';
 import { toast } from 'react-hot-toast';
 import { ClipLoader } from 'react-spinners';
 import { useAuth } from '../context/AuthContext';
@@ -30,13 +30,10 @@ const CoupleDashboardPage = () => {
   useEffect(() => {
     const fetchStatsData = async () => {
       try {
-        const ratingsData = await getMyRatings();
-        const totalPoints = ratingsData.reduce((sum, rating) => sum + Number(rating.points), 0);
-        const uniqueSessionIds = new Set(ratingsData.map(rating => rating.session_id));
-
+        const summary = await getMyRatingSummary();
         setStats({
-          attendedSessionsCount: uniqueSessionIds.size,
-          totalPoints: totalPoints,
+          attendedSessionsCount: summary.attended_sessions_count,
+          totalPoints: summary.total_points,
         });
       } catch (error) {
         console.error("Fehler beim Laden der Dashboard-Daten:", error);

@@ -24,7 +24,21 @@ function AdminConsentPage() {
   };
 
   useEffect(() => {
-    fetchPendingCouples();
+    let active = true;
+    getPendingConsentCouples()
+      .then((data) => {
+        if (active) setPendingCouples(data);
+      })
+      .catch((error) => {
+        toast.error("Fehler beim Laden der ausstehenden Einwilligungen.");
+        console.error(error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSendEmails = async () => {

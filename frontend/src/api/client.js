@@ -53,7 +53,7 @@ export const loginUser = async (email, password) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Login fehlgeschlagen');
+    throw new Error(error.response?.data?.detail || 'Login fehlgeschlagen', { cause: error });
   }
 };
 
@@ -62,7 +62,7 @@ export const getMe = async () => {
     const response = await apiClient.get('/users/me');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Profildaten');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Profildaten', { cause: error });
   }
 };
 
@@ -71,7 +71,7 @@ export const changeMyPassword = async (passwordData) => {
     await apiClient.put('/users/me/password', passwordData);
     return { message: 'Passwort erfolgreich geändert.' };
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Ändern des Passworts');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Ändern des Passworts', { cause: error });
   }
 };
 
@@ -83,7 +83,7 @@ export const getCouples = async () => {
     const response = await apiClient.get('/couples/');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paare');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paare', { cause: error });
   }
 };
 
@@ -92,7 +92,7 @@ export const createCouple = async (coupleData) => {
     const response = await apiClient.post('/couples/', coupleData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Paares');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Paares', { cause: error });
   }
 };
 
@@ -102,7 +102,7 @@ export const getRatingsByCoupleId = async (coupleId) => {
     const response = await apiClient.get(`/ratings/couple/${coupleId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Wertungen');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Wertungen', { cause: error });
   }
 };
 
@@ -112,7 +112,7 @@ export const getCoupleById = async (coupleId) => {
     const response = await apiClient.get(`/couples/${coupleId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paardaten');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paardaten', { cause: error });
   }
 };
 
@@ -121,7 +121,7 @@ export const updateCouple = async (coupleId, coupleData) => {
     const response = await apiClient.put(`/couples/${coupleId}`, coupleData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Paares');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Paares', { cause: error });
   }
 };
 
@@ -130,7 +130,7 @@ export const deleteCouple = async (coupleId) => {
     await apiClient.delete(`/couples/${coupleId}`);
     return { message: 'Paar erfolgreich gelöscht.' }; // Bessere Rückgabe
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Paares');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Paares', { cause: error });
   }
 };
 
@@ -139,7 +139,7 @@ export const updateMyCoupleProfile = async (profileData) => {
     const response = await apiClient.put('/couples/me', profileData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Profils');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Profils', { cause: error });
   }
 };
 
@@ -151,7 +151,7 @@ export const getSessions = async () => {
     const response = await apiClient.get('/sessions/');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainings');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainings', { cause: error });
   }
 };
 
@@ -160,7 +160,7 @@ export const createSession = async (sessionData) => {
     const response = await apiClient.post('/sessions/', sessionData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Trainings');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Trainings', { cause: error });
   }
 };
 
@@ -169,7 +169,7 @@ export const updateSession = async (sessionId, sessionData) => {
     const response = await apiClient.put(`/sessions/${sessionId}`, sessionData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Trainings');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Trainings', { cause: error });
   }
 };
 
@@ -178,7 +178,7 @@ export const getSessionDetails = async (sessionId) => {
     const response = await apiClient.get(`/sessions/${sessionId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainings-Details');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainings-Details', { cause: error });
   }
 };
 
@@ -187,7 +187,7 @@ export const deleteSession = async (sessionId) => {
     await apiClient.delete(`/sessions/${sessionId}`);
     return true;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Trainings');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Trainings', { cause: error });
   }
 };
 
@@ -199,7 +199,7 @@ export const getEnrollmentsForSession = async (sessionId) => {
     const response = await apiClient.get(`/enrollments/session/${sessionId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Anmeldungen');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Anmeldungen', { cause: error });
   }
 };
 
@@ -212,7 +212,7 @@ export const enrollCoupleByTrainer = async (sessionId, coupleId, startNumber) =>
     });
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Anmelden des Paares');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Anmelden des Paares', { cause: error });
   }
 };
 
@@ -221,7 +221,7 @@ export const unenrollCouple = async (enrollmentId) => {
     await apiClient.delete(`/enrollments/${enrollmentId}`);
     return true;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abmelden des Paares');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abmelden des Paares', { cause: error });
   }
 };
 
@@ -233,7 +233,7 @@ export const getRatingsForSession = async (sessionId) => {
     const response = await apiClient.get(`/ratings/session/${sessionId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Bewertungen');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Bewertungen', { cause: error });
   }
 };
 
@@ -242,7 +242,7 @@ export const createRating = async (ratingData) => {
     const response = await apiClient.post('/ratings/', ratingData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Speichern der Bewertung');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Speichern der Bewertung', { cause: error });
   }
 };
 
@@ -251,7 +251,7 @@ export const updateRating = async (ratingId, points) => {
     const response = await apiClient.put(`/ratings/${ratingId}`, { points });
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren der Bewertung');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren der Bewertung', { cause: error });
   }
 };
 
@@ -260,7 +260,7 @@ export const deleteRating = async (ratingId) => {
     await apiClient.delete(`/ratings/${ratingId}`);
     return true;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen der Bewertung');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen der Bewertung', { cause: error });
   }
 };
 
@@ -269,7 +269,38 @@ export const getMyRatings = async () => {
     const response = await apiClient.get('/ratings/me');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Bewertungen');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Bewertungen', { cause: error });
+  }
+};
+
+
+
+export const getMyRatingSummary = async () => {
+  try {
+    const response = await apiClient.get('/ratings/me/summary');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Übersicht', { cause: error });
+  }
+};
+
+export const getMyRatingSessions = async ({ limit = 10, offset = 0, loadAll = false } = {}) => {
+  try {
+    const params = loadAll ? { load_all: true } : { limit, offset };
+    const response = await apiClient.get('/ratings/me/sessions', { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainingswertungen', { cause: error });
+  }
+};
+
+export const getCoupleRatingSessions = async (coupleId, { limit = 10, offset = 0, loadAll = false } = {}) => {
+  try {
+    const params = loadAll ? { load_all: true } : { limit, offset };
+    const response = await apiClient.get(`/ratings/couple/${coupleId}/sessions`, { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainingswertungen', { cause: error });
   }
 };
 
@@ -281,7 +312,7 @@ export const getMyRoundStyles = async () => {
     const response = await apiClient.get('/round-styles/me');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile', { cause: error });
   }
 };
 
@@ -294,7 +325,7 @@ export const saveMyRoundStyle = async (sessionId, round, danceStyle) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Speichern des Tanzstils');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Speichern des Tanzstils', { cause: error });
   }
 };
 
@@ -303,7 +334,7 @@ export const getCoupleRoundStyles = async (coupleId) => {
     const response = await apiClient.get(`/round-styles/couple/${coupleId}`);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Tanzstile', { cause: error });
   }
 };
 
@@ -315,7 +346,7 @@ export const sendContactForm = async (formData) => {
     const response = await apiClient.post('/contact/', formData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Senden der Nachricht');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Senden der Nachricht', { cause: error });
   }
 };
 
@@ -328,7 +359,7 @@ export const getAllCouples = async () => {
     const response = await apiClient.get('/couples/all');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paare');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Paare', { cause: error });
   }
 };
 
@@ -337,7 +368,7 @@ export const getAllSessionsForAdmin = async () => {
     const response = await apiClient.get('/sessions/all');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen aller Trainings');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen aller Trainings', { cause: error });
   }
 };
 
@@ -347,7 +378,7 @@ export const getPendingConsentCouples = async () => {
     const response = await apiClient.get('/consent/admin/pending-consent');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Laden der ausstehenden Einwilligungen');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Laden der ausstehenden Einwilligungen', { cause: error });
   }
 };
 
@@ -357,7 +388,7 @@ export const sendConsentEmails = async () => {
     const response = await apiClient.post('/consent/admin/send-consent-emails');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Versenden der Einwilligungs-E-Mails');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Versenden der Einwilligungs-E-Mails', { cause: error });
   }
 };
 
@@ -366,7 +397,7 @@ export const getAdminStats = async () => {
     const response = await apiClient.get('/admin/stats');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Admin-Statistiken');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Admin-Statistiken', { cause: error });
   }
 };
 
@@ -377,7 +408,7 @@ export const getTrainers = async () => {
     const response = await apiClient.get('/trainers/');
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainer');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Abrufen der Trainer', { cause: error });
   }
 };
 
@@ -386,7 +417,7 @@ export const createTrainer = async (trainerData) => {
     const response = await apiClient.post('/trainers/', trainerData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Trainers');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Erstellen des Trainers', { cause: error });
   }
 };
 
@@ -395,7 +426,7 @@ export const updateTrainer = async (trainerId, trainerData) => {
     const response = await apiClient.put(`/trainers/${trainerId}`, trainerData);
     return response.data;
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Trainers');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Aktualisieren des Trainers', { cause: error });
   }
 };
 
@@ -405,6 +436,6 @@ export const deleteTrainer = async (trainerId) => {
     await apiClient.delete(`/trainers/${trainerId}`);
     return true; 
   } catch (error) {
-    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Trainers');
+    throw new Error(error.response?.data?.detail || 'Fehler beim Löschen des Trainers', { cause: error });
   }
 };

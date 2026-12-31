@@ -66,16 +66,67 @@ def _migrate_masters_to_senioren() -> None:
         logger.warning("Could not migrate Mas -> Sen start groups: %s", exc)
 
 
+def _ensure_enrollment_unique_indexes() -> None:
+    """
+    Ergänzt UNIQUE-Constraints auf session_enrollment verlustfrei, falls keine Duplikate existieren.
+    """
+    try:
+        inspector = inspect(engine)
+        if "session_enrollment" not in inspector.get_table_names():
+            return
+        existing_uniques = {
+            tuple(uc["column_names"])
+            for uc in inspector.get_unique_constraints("session_enrollment")
+        }
+        # Auch über Unique-Indizes prüfen
+        for idx in inspector.get_indexes("session_enrollment"):
+            if idx.get("unique"):
+                existing_uniques.add(tuple(idx["column_names"]))
+
+        constraints = [
+            ("uq_session_couple", ("session_id", "couple_id")),
+            ("uq_session_start_number", ("session_id", "start_number")),
+        ]
+        with engine.begin() as conn:
+            for name, cols in constraints:
+                if cols in existing_uniques:
+                    continue
+                col_list = ", ".join(cols)
+                dups = conn.execute(
+                    text(
+                        f"SELECT COUNT(*) FROM ("
+                        f"SELECT {col_list} FROM session_enrollment "
+                        f"GROUP BY {col_list} HAVING COUNT(*) > 1"
+                        f") dup"
+                    )
+                ).scalar()
+                if dups and dups > 0:
+                    logger.warning(
+                        "Überspringe UNIQUE %s (%s): %s Duplikat(e) gefunden.",
+                        name, col_list, dups,
+                    )
+                    continue
+                conn.execute(
+                    text(f"ALTER TABLE session_enrollment ADD CONSTRAINT {name} UNIQUE ({col_list})")
+                )
+                logger.info("UNIQUE constraint %s (%s) hinzugefügt.", name, col_list)
+    except Exception as exc:
+        logger.warning("Could not verify/add enrollment unique constraints: %s", exc)
+
+
 _ensure_decimal_rating_points()
 _migrate_masters_to_senioren()
+_ensure_enrollment_unique_indexes()
 
 from app.api.v1.api import api_router
 from app.core.config import settings
 
 
 app = FastAPI(
-    title=settings.PROJECT_NAME, 
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    title=settings.PROJECT_NAME,
+    openapi_url=f"{settings.API_V1_STR}/openapi.json" if settings.ENABLE_DOCS else None,
+    docs_url="/docs" if settings.ENABLE_DOCS else None,
+    redoc_url="/redoc" if settings.ENABLE_DOCS else None,
 )
 
 if settings.BACKEND_CORS_ORIGINS:

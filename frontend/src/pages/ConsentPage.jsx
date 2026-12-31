@@ -9,8 +9,10 @@ function ConsentPage() {
     const token = searchParams.get('token');
     const navigate = useNavigate();
     
-    const [status, setStatus] = useState('loading');
-    const [message, setMessage] = useState('Die App überprüft Euren Link...');
+    const [status, setStatus] = useState(() => (token ? 'loading' : 'error'));
+    const [message, setMessage] = useState(() =>
+        token ? 'Die App überprüft Euren Link...' : 'Kein gültiger Link gefunden. Bitte überprüfe die URL.'
+    );
 
     // Verhindert doppelte Ausführung im React StrictMode für denselben Token
     const processedTokenRef = useRef(null);
@@ -18,8 +20,6 @@ function ConsentPage() {
 
     useEffect(() => {
         if (!token) {
-            setStatus('error');
-            setMessage('Kein gültiger Link gefunden. Bitte überprüfe die URL.');
             return;
         }
 

@@ -32,7 +32,7 @@ steps:
     - '--max-instances=3'
     - '--remove-env-vars=DATABASE_URL,MAIL_PASSWORD,SECRET_KEY'
     - '--set-secrets=DATABASE_URL=daspcorate-database-url:latest,MAIL_PASSWORD=brevo-smtp-key:latest,SECRET_KEY=daspcorate-secret-key:latest'
-    - '--update-env-vars=ALGORITHM=HS256,ACCESS_TOKEN_EXPIRE_MINUTES=30,MAIL_USERNAME=${_BREVO_USERNAME},MAIL_SERVER=smtp-relay.brevo.com,MAIL_FROM=noreply@danscor.app,FRONTEND_URL=${_FRONTEND_URL}'
+    - '--update-env-vars=ALGORITHM=HS256,ACCESS_TOKEN_EXPIRE_MINUTES=180,MAIL_USERNAME=${_BREVO_USERNAME},MAIL_SERVER=smtp-relay.brevo.com,MAIL_FROM=noreply@danscor.app,FRONTEND_URL=${_FRONTEND_URL}'
 
 # --- Schritt 5: Frontend auf Cloud Run deployen (mit neuem Image) ---
 - name: 'google/cloud-sdk'

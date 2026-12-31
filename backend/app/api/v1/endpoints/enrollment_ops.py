@@ -1,6 +1,7 @@
 # /DaSpCoRate/backend/app/api/v1/endpoints/enrollment_ops.py
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from typing import List, Union
 
@@ -77,12 +78,19 @@ def enroll_couple_by_trainer(
     if existing_enrollment:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Couple already enrolled.")
 
-    enrollment = crud_enrollment.create(
-        db=db, 
-        session_id=enrollment_in.session_id, 
-        couple_id=enrollment_in.couple_id,
-        start_number=enrollment_in.start_number
-    )
+    try:
+        enrollment = crud_enrollment.create(
+            db=db,
+            session_id=enrollment_in.session_id,
+            couple_id=enrollment_in.couple_id,
+            start_number=enrollment_in.start_number,
+        )
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Paar ist bereits angemeldet oder Startnummer ist in dieser Session schon vergeben.",
+        )
     return enrollment
 
 @router.get("/session/{session_id}", response_model=List[schemas_enrollment.SessionEnrollmentInDB])

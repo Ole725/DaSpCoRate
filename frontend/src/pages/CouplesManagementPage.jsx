@@ -78,7 +78,20 @@ function CoupleManagementPage() {
     };
 
     useEffect(() => {
-        fetchCouples();
+        let active = true;
+        getCouples()
+            .then((data) => {
+                if (active) setCouples(data);
+            })
+            .catch((err) => {
+                if (active) setError(err.message);
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, []);
     
     // --- HANDLER-FUNKTIONEN ---

@@ -1,8 +1,9 @@
 # /DaSpCoRate/backend/app/schemas/rating.py
 
 from pydantic import BaseModel, ConfigDict, field_validator
-from typing import Literal
+from typing import List, Literal
 from datetime import datetime
+from app.schemas.session import SessionInDB
 
 # Definition der erlaubten Bewertungskategorien und Punktzahlen
 RATING_CATEGORIES = Literal[
@@ -55,3 +56,22 @@ class RatingInDB(RatingBase):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True) # Pydantic V2 Anpassung
+
+
+class CoupleRatingSummary(BaseModel):
+    attended_sessions_count: int
+    total_points: float
+
+
+class CoupleRatingSessionGroup(BaseModel):
+    session: SessionInDB
+    ratings: List[RatingInDB]
+
+
+class PaginatedCoupleRatingSessions(BaseModel):
+    items: List[CoupleRatingSessionGroup]
+    total_sessions: int
+    total_points: float
+    offset: int
+    limit: int
+    has_more: bool
