@@ -66,7 +66,7 @@ def get_couple_rating_sessions(
     total_sessions = summary["attended_sessions_count"]
 
     session_ids_query = (
-        db.query(models_session.Session.id)
+        db.query(models_session.Session.id, models_session.Session.session_date)
         .join(models_rating.Rating, models_rating.Rating.session_id == models_session.Session.id)
         .filter(models_rating.Rating.couple_id == couple_id)
         .distinct()
