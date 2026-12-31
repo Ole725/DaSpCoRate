@@ -1,7 +1,7 @@
 // /frontend/src/pages/CoupleDashboardPage.jsx
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyRatingSummary } from '../api/client';
+import { getMyRatingSummary, getMyRatingSessions, getSessions } from '../api/client';
 import { toast } from 'react-hot-toast';
 import { ClipLoader } from 'react-spinners';
 import { useAuth } from '../context/AuthContext';
@@ -17,23 +17,59 @@ import {
   FaEllipsisV,
   FaCalendarCheck,
   FaTrophy,
+  FaChartBar,
+  FaCalendarAlt,
+  FaVideo,
 } from 'react-icons/fa';
+
+const getLocalTodayISO = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 const CoupleDashboardPage = () => {
   const { user } = useAuth();
   const [stats, setStats] = useState({
     attendedSessionsCount: 0,
     totalPoints: 0,
+    recentAvgCriterion: null,
+    nextSession: null,
+    latestVideoSession: null,
   });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchStatsData = async () => {
       try {
-        const summary = await getMyRatingSummary();
+        const [summary, recentPage, allSessions] = await Promise.all([
+          getMyRatingSummary(),
+          getMyRatingSessions({ limit: 5, offset: 0 }).catch(() => ({ items: [] })),
+          getSessions().catch(() => []),
+        ]);
+
+        const recentRatings = (recentPage.items || []).flatMap((item) => item.ratings || []);
+        const recentAvgCriterion =
+          recentRatings.length > 0
+            ? recentRatings.reduce((acc, r) => acc + Number(r.points), 0) / recentRatings.length
+            : null;
+
+        const todayISO = getLocalTodayISO();
+        const upcoming = (allSessions || [])
+          .filter((s) => s.session_date >= todayISO)
+          .sort((a, b) => a.session_date.localeCompare(b.session_date));
+
+        const latestWithVideo =
+          (recentPage.items || []).find((item) => item.session?.video_url)?.session || null;
+
         setStats({
           attendedSessionsCount: summary.attended_sessions_count,
           totalPoints: summary.total_points,
+          recentAvgCriterion,
+          nextSession: upcoming[0] || null,
+          latestVideoSession: latestWithVideo,
         });
       } catch (error) {
         console.error("Fehler beim Laden der Dashboard-Daten:", error);
@@ -66,7 +102,7 @@ const CoupleDashboardPage = () => {
       </div>
 
       {/* 1. SEKTION: STATISTIKEN im einheitlichen StatCard-Stil */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <Link
           to="/couple-dashboard/history"
           className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center gap-4 hover:shadow-md transition-shadow"
@@ -92,7 +128,78 @@ const CoupleDashboardPage = () => {
             <p className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">{formatPoints(stats.totalPoints)}</p>
           </div>
         </Link>
+
+        <Link
+          to="/couple-dashboard/history"
+          className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center gap-4 hover:shadow-md transition-shadow"
+        >
+          <div className="p-3.5 rounded-xl text-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+            <FaChartBar />
+          </div>
+          <div>
+            <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Ø pro Kriterium (aktuell)</p>
+            <p className="text-2xl font-bold text-gray-900 dark:text-white mt-0.5">
+              {stats.recentAvgCriterion !== null
+                ? `${stats.recentAvgCriterion.toFixed(2).replace('.', ',')} / 3`
+                : '—'}
+            </p>
+          </div>
+        </Link>
       </div>
+
+      {/* Nächstes Training & aktuelles Trainingsvideo */}
+      {(stats.nextSession || stats.latestVideoSession) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {stats.nextSession && (
+            <div className="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center gap-4">
+              <div className="p-3 rounded-xl text-xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                <FaCalendarAlt />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                  Nächstes Training
+                </p>
+                <p className="font-bold text-gray-900 dark:text-white truncate">{stats.nextSession.title}</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  {new Date(stats.nextSession.session_date).toLocaleDateString('de-DE', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {stats.latestVideoSession && (
+            <div className="bg-white dark:bg-gray-800 p-5 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4 min-w-0">
+                <div className="p-3 rounded-xl text-xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400">
+                  <FaVideo />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-rose-600 dark:text-rose-400">
+                    Letztes Trainingsvideo
+                  </p>
+                  <p className="font-bold text-gray-900 dark:text-white truncate">{stats.latestVideoSession.title}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(stats.latestVideoSession.session_date).toLocaleDateString('de-DE')}
+                  </p>
+                </div>
+              </div>
+              <a
+                href={stats.latestVideoSession.video_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-shrink-0 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+              >
+                Ansehen
+              </a>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* 2. SEKTION: BEDIENUNGSANLEITUNG */}
       <div className="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-sm border border-gray-200/80 dark:border-gray-700/80 border-l-4 border-l-indigo-600">
@@ -118,7 +225,7 @@ const CoupleDashboardPage = () => {
             </div>
             <div>
               <span className="font-semibold text-gray-900 dark:text-white block">Ergebnisse einsehen</span>
-              Unter <strong>„Bewertungen“</strong> seht ihr eure Historie in drei Ansichten: <em>Standard, Kompakt und Verlauf</em>.
+              Unter <strong>„Bewertungen“</strong> seht ihr eure Historie in fünf Ansichten: <em>Gesamt, Disziplin (Standard/Latein), Kompakt, Verlauf und Analyse</em>.
             </div>
           </li>
           <li className="flex items-start gap-3">
