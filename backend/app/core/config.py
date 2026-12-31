@@ -2,7 +2,7 @@
 
 import os
 from typing import List, Optional
-from pydantic_settings import BaseSettings # Pydantic v2 Standard
+from pydantic_settings import BaseSettings, SettingsConfigDict # Pydantic v2 Standard
 from fastapi_mail import ConnectionConfig
 
 # Prüfen, ob wir in der Google Cloud laufen
@@ -41,12 +41,12 @@ class Settings(BaseSettings):
     # SQL-Logging (lokal bei Bedarf auf true setzen, in Produktion false lassen)
     SQLALCHEMY_ECHO: bool = False
 
-    class Config:
-        # Nur wenn wir NICHT in Cloud Run sind, laden wir die .env-Datei.
-        if not IS_CLOUD_RUN:
-            env_file = ".env"
-            env_file_encoding = 'utf-8'
-            extra = "ignore" # Ignoriert extra Variablen in der .env, verhindert Fehler
+    # Nur wenn wir NICHT in Cloud Run sind, laden wir die .env-Datei.
+    model_config = SettingsConfigDict(
+        env_file=".env" if not IS_CLOUD_RUN else None,
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
 settings = Settings()
 
